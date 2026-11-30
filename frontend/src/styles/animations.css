@@ -46,13 +46,18 @@
 }
 
 /* Halaman masuk dengan lembut saat pindah route. */
+/*
+ * Sengaja tanpa fill-mode `both`: transform yang tertinggal (walau identity)
+ * membuat elemen menjadi containing block dan bisa menggeser child
+ * position: fixed, seperti menu aksi di tabel owner.
+ */
 .site-header {
-  animation: eater-drop-in 0.35s ease-out both;
+  animation: eater-drop-in 0.35s ease-out;
 }
 
 main,
 .auth-page {
-  animation: eater-rise-in 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: eater-rise-in 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 @keyframes eater-nav-item {

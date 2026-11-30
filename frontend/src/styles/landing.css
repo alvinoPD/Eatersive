@@ -335,6 +335,58 @@
   font-size: 11px;
 }
 
+/* Aksen dekoratif: dua kurva tipis di ruang kosong bawah hero.
+   pointer-events none agar tidak pernah menghalangi interaksi. */
+#page-landing .hero-curves{
+  position: absolute;
+  z-index: 0;
+  bottom: 0;
+  left: 0;
+  width: min(64%, 700px);
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+  user-select: none;
+}
+
+#page-landing .hero-curves path{
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+#page-landing .hero-curves .curve-primary{
+  stroke: var(--blue);
+  stroke-width: 1.6;
+  opacity: 0.2;
+}
+
+#page-landing .hero-curves .curve-secondary{
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  opacity: 0.09;
+}
+
+@media (max-width: 850px){
+  #page-landing .hero-curves{
+    width: min(72%, 560px);
+  }
+}
+
+@media (max-width: 620px){
+  #page-landing .hero-curves{
+    bottom: 4px;
+    width: 82%;
+  }
+
+  #page-landing .hero-curves .curve-primary{
+    opacity: 0.16;
+  }
+
+  #page-landing .hero-curves .curve-secondary{
+    opacity: 0.07;
+  }
+}
+
 #page-landing .hero-note span{
   color: var(--blue);
   font-size: 18px;

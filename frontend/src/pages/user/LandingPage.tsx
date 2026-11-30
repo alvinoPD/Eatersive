@@ -238,6 +238,24 @@ export default function LandingPage() {
 
       <main>
         <section className="hero section-wrap" id="beranda">
+          <svg
+            className="hero-curves"
+            viewBox="0 0 760 200"
+            fill="none"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              className="curve-primary"
+              d="M-20 150C120 105 180 168 300 132S520 40 780 74"
+              strokeLinecap="round"
+            />
+            <path
+              className="curve-secondary"
+              d="M-10 178C140 150 250 186 380 150S600 96 800 118"
+              strokeLinecap="round"
+            />
+          </svg>
           <div className="hero-copy">
             <p className="eyebrow">Shoe care, made simple</p>
             <h1>

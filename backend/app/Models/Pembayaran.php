@@ -15,6 +15,10 @@ class Pembayaran extends Model
         'status_pembayaran',
         'jumlah',
         'transaction_id',
+        'midtrans_order_id',
+        'snap_token',
+        'snap_url',
+        'payment_type',
         'tanggal_bayar',
     ];
 
