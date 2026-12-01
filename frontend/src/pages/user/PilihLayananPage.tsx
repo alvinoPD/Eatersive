@@ -172,7 +172,18 @@ export default function PilihLayananPage() {
                     data-search={service.search}
                   >
                     <div className="service-image">
-                      <img src={service.image} alt={`Layanan ${service.name}`} />
+                      {service.image ? (
+                        <img src={service.image} alt={`Foto layanan ${service.name}`} />
+                      ) : (
+                        <div
+                          className="service-image-placeholder"
+                          role="img"
+                          aria-label={`Foto layanan ${service.name} belum tersedia`}
+                        >
+                          <strong>{service.name}</strong>
+                          <span>Foto belum tersedia</span>
+                        </div>
+                      )}
                       <span className="category-badge">{service.category}</span>
                     </div>
                     <div className="service-info">

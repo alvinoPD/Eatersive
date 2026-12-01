@@ -166,6 +166,13 @@ export async function deleteMembershipPlan(planId: number): Promise<void> {
   await apiClient.delete(`/owner/membership-plans/${planId}`);
 }
 
+export async function restoreMembershipPlan(planId: number): Promise<MembershipPlan> {
+  const { data } = await apiClient.post<ApiResponse<MembershipPlan>>(
+    `/owner/membership-plans/${planId}/restore`,
+  );
+  return data.data;
+}
+
 export async function fetchOwnerProfile(): Promise<OwnerProfile> {
   const { data } = await apiClient.get<ApiResponse<OwnerProfile>>('/owner/profile');
   return data.data;

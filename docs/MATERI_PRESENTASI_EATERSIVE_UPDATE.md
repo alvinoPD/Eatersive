@@ -496,3 +496,56 @@ Pesan kunci presentasi:
 > testimoni publik, merapikan navigasi mobile dan konfirmasi booking, serta
 > membuat halaman lebih ringan dengan lazy loading. Semuanya dibangun di atas
 > alur yang sudah ada tanpa membongkar data lama.”
+
+---
+
+## 9. Penjelasan Diskon Member Saat Booking
+
+### Gambaran singkat
+
+Pelanggan dengan membership aktif mendapat potongan harga sesuai persentase yang
+ditentukan owner. Persentase tersebut berasal dari paket membership atau
+pengaturan khusus untuk pelanggan. Saat pelanggan menekan **Booking Sekarang**,
+ringkasan konfirmasi menampilkan subtotal, persentase diskon, nilai potongan,
+dan total yang akan dibayar.
+
+### Alur teknis
+
+1. Owner mengatur persentase pada pengelolaan paket/member di dashboard.
+2. Backend mengambil membership pelanggan yang belum kedaluwarsa dan menentukan
+   diskon efektif. Jika ada diskon khusus pelanggan, nilai itu digunakan;
+   jika tidak, diskon paket yang digunakan.
+3. Halaman pembayaran menampilkan persentase dari sesi login dan menghitung
+   perkiraan potongan per layanan.
+4. Saat pesanan dibuat, backend menghitung ulang subtotal, diskon, dan total.
+   Nilai dari browser tidak dipercaya sebagai sumber harga.
+5. Backend menyimpan total setelah diskon. Nilai inilah yang dijumlahkan untuk
+   tagihan Midtrans.
+
+### Contoh hitung
+
+Misalnya subtotal layanan Rp100.000 dan diskon member 10%:
+
+```text
+Diskon = Rp100.000 × 10% = Rp10.000
+Total  = Rp100.000 − Rp10.000 = Rp90.000
+```
+
+Pembulatan diskon dilakukan per pesanan/layanan di backend. Antarmuka konfirmasi
+mengikuti pembulatan yang sama agar angka yang dilihat pelanggan konsisten
+dengan total tagihan.
+
+### Cara mendemokan
+
+1. Aktifkan membership untuk akun pelanggan dan atur diskonnya dari dashboard.
+2. Login sebagai pelanggan tersebut lalu pilih layanan.
+3. Pada halaman pembayaran, tunjukkan label member dan perkiraan diskon.
+4. Tekan **Booking Sekarang**. Sebelum pesanan dibuat, modal konfirmasi
+   memperlihatkan persentase diskon, nilai potongan, dan total pembayaran.
+
+### Berkas utama
+
+- `frontend/src/pages/user/PembayaranPage.tsx` — ringkasan pembayaran dan modal konfirmasi.
+- `backend/app/Http/Controllers/PesananController.php` — perhitungan diskon dan total server.
+- `backend/app/Models/User.php` dan `backend/app/Models/UserMembership.php` — status membership dan diskon efektif.
+- `frontend/src/pages/owner/OwnerMembersPage.tsx` — pengaturan paket/member oleh owner.

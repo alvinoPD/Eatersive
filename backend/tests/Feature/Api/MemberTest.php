@@ -112,6 +112,27 @@ class MemberTest extends TestCase
         $this->assertDatabaseMissing('user_memberships', ['user_id' => $customer->id]);
     }
 
+    public function test_owner_can_delete_and_restore_membership_plan(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $plan = $this->plan();
+        $token = $admin->createToken('auth_token')->plainTextToken;
+
+        $this->withToken($token)
+            ->deleteJson("/api/v1/owner/membership-plans/{$plan->id}")
+            ->assertOk();
+
+        $this->assertSoftDeleted('membership_plans', ['id' => $plan->id]);
+
+        $this->withToken($token)
+            ->postJson("/api/v1/owner/membership-plans/{$plan->id}/restore")
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.nama', 'Member Bulanan');
+
+        $this->assertNotSoftDeleted('membership_plans', ['id' => $plan->id]);
+    }
+
     public function test_customer_cannot_manage_members(): void
     {
         $customer = User::factory()->create(['role' => 'user']);

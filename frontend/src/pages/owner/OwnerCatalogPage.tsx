@@ -7,11 +7,13 @@ import {
   type FormEvent,
 } from 'react';
 import OwnerShell from '../../components/owner/OwnerShell';
+import UndoToast from '../../components/shared/UndoToast';
 import { getApiErrorMessage } from '../../api/client';
 import {
   createLayanan,
   deleteLayanan,
   fetchLayanan,
+  restoreLayanan,
   updateLayanan,
   uploadLayananPhoto,
   type Layanan,
@@ -43,6 +45,7 @@ function toOwnerService(item: Layanan): OwnerCatalogService {
 export default function OwnerCatalogPage() {
   const [services, setServices] = useState<OwnerCatalogService[]>([]);
   const [pageMessage, setPageMessage] = useState('');
+  const [deletedService, setDeletedService] = useState<OwnerCatalogService | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<CategoryFilter>('all');
@@ -53,7 +56,6 @@ export default function OwnerCatalogPage() {
   const [dialogMessage, setDialogMessage] = useState('');
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState('');
-  const [photoRemoved, setPhotoRemoved] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [formName, setFormName] = useState('');
   const [formCategory, setFormCategory] = useState<ServiceCategory>('Cleaning');
@@ -149,7 +151,6 @@ export default function OwnerCatalogPage() {
     setFormDescription(service?.description ?? '');
     setPhotoFile(null);
     setPhotoPreview(service?.image ?? '');
-    setPhotoRemoved(false);
     setDialogMessage('');
     setDialogOpen(true);
   }
@@ -170,7 +171,6 @@ export default function OwnerCatalogPage() {
 
     setDialogMessage('');
     setPhotoFile(file);
-    setPhotoRemoved(false);
     setPhotoPreview(URL.createObjectURL(file));
   }
 
@@ -185,6 +185,11 @@ export default function OwnerCatalogPage() {
     event.preventDefault();
     if (!formRef.current?.reportValidity()) return;
 
+    if (!photoPreview || (!editingId && !photoFile)) {
+      setDialogMessage('Unggah foto layanan agar gambar yang tampil sesuai dengan nama layanan.');
+      return;
+    }
+
     const payload = {
       nama: formName.trim(),
       deskripsi: formDescription.trim(),
@@ -192,7 +197,6 @@ export default function OwnerCatalogPage() {
       kategori: formCategory,
       estimasi: formEstimate.trim(),
       aktif: formActive === 'true',
-      ...(photoRemoved ? { foto: null } : {}),
     };
 
     try {
@@ -200,6 +204,10 @@ export default function OwnerCatalogPage() {
         await updateLayanan(editingId, payload);
         if (photoFile) await uploadLayananPhoto(editingId, photoFile);
       } else {
+        if (!photoFile) {
+          setDialogMessage('Pilih foto layanan sebelum menyimpan layanan baru.');
+          return;
+        }
         await createLayanan(payload, photoFile);
       }
 
@@ -228,12 +236,26 @@ export default function OwnerCatalogPage() {
   }
 
   async function deleteService(service: OwnerCatalogService) {
-    if (!window.confirm(`Hapus layanan "${service.name}" dari katalog?`)) return;
-
     try {
       await deleteLayanan(service.id);
       await reload();
       setPageMessage(`Layanan ${service.name} berhasil dihapus.`);
+      setDeletedService(service);
+    } catch (error) {
+      setPageMessage(getApiErrorMessage(error));
+    }
+  }
+
+  async function undoDeleteService() {
+    if (!deletedService) return;
+
+    const service = deletedService;
+    setDeletedService(null);
+
+    try {
+      await restoreLayanan(service.id);
+      await reload();
+      setPageMessage(`Layanan ${service.name} berhasil dipulihkan.`);
     } catch (error) {
       setPageMessage(getApiErrorMessage(error));
     }
@@ -509,6 +531,16 @@ export default function OwnerCatalogPage() {
         </main>
       </OwnerShell>
 
+      <UndoToast
+        message={
+          deletedService
+            ? `Layanan "${deletedService.name}" dihapus.`
+            : ''
+        }
+        onUndo={undoDeleteService}
+        onDismiss={() => setDeletedService(null)}
+      />
+
       <dialog
         className="service-dialog"
         ref={dialogRef}
@@ -618,7 +650,9 @@ export default function OwnerCatalogPage() {
             />
           </div>
           <div className="form-field">
-            <span className="field-label">Foto Layanan</span>
+            <span className="field-label">
+              Foto Layanan{formName.trim() ? ` — ${formName.trim()}` : ''} (Wajib)
+            </span>
             <input
               className="visually-hidden"
               id="service-photo"
@@ -649,7 +683,11 @@ export default function OwnerCatalogPage() {
               onDrop={handleDrop}
             >
               {photoPreview ? (
-                <img className="photo-preview" src={photoPreview} alt="Pratinjau foto layanan" />
+                <img
+                  className="photo-preview"
+                  src={photoPreview}
+                  alt={`Pratinjau foto layanan ${formName || 'baru'}`}
+                />
               ) : (
                 <span className="photo-placeholder">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -657,8 +695,8 @@ export default function OwnerCatalogPage() {
                     <circle cx="8.5" cy="9" r="1.5" />
                     <path d="m20.5 15-5-5L5 20" />
                   </svg>
-                  <span>Klik atau tarik file untuk unggah foto</span>
-                  <small id="photo-help">JPG, PNG, WebP maksimal 4MB</small>
+                  <span>Klik atau tarik foto untuk layanan ini</span>
+                  <small id="photo-help">Wajib · JPG, PNG, WebP maksimal 4MB</small>
                 </span>
               )}
             </button>
@@ -666,14 +704,9 @@ export default function OwnerCatalogPage() {
               <button
                 className="remove-photo"
                 type="button"
-                onClick={() => {
-                  setPhotoFile(null);
-                  setPhotoPreview('');
-                  setPhotoRemoved(true);
-                  setDialogMessage('');
-                }}
+                onClick={() => photoInputRef.current?.click()}
               >
-                Hapus foto
+                Ganti foto
               </button>
             )}
           </div>

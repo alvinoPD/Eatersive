@@ -45,6 +45,12 @@ const HERO_IMAGES = [
 const WHATSAPP_URL =
   'https://wa.me/6281234567890?text=Halo%20EaterSive%2C%20saya%20ingin%20bertanya%20tentang%20layanan.';
 
+const STORE_ADDRESS = 'Jl. Gajah Mada Baru No. 135, Wonokromo, Surabaya';
+const MAP_EMBED_URL = `https://www.google.com/maps?q=${encodeURIComponent(
+  STORE_ADDRESS,
+)}&z=16&output=embed`;
+const MAP_LINK = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(STORE_ADDRESS)}`;
+
 export default function LandingPage() {
   const { session, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -564,6 +570,38 @@ export default function LandingPage() {
             ))}
           </div>
         </section>
+
+        <section className="location section-wrap" id="lokasi" aria-labelledby="location-title">
+          <div className="location-info">
+            <p className="eyebrow">Lokasi kami</p>
+            <h2 id="location-title">Mampir Langsung ke Workshop EaterSive</h2>
+            <p>
+              Ingin menyerahkan sepatu langsung atau berkonsultasi soal perawatan? Kunjungi
+              workshop kami di pusat kota Surabaya.
+            </p>
+            <p className="location-address">
+              <span aria-hidden="true">⌖</span>
+              {STORE_ADDRESS}
+            </p>
+            <a
+              className="button"
+              href={MAP_LINK}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Buka di Google Maps <span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <div className="location-map">
+            <iframe
+              src={MAP_EMBED_URL}
+              title="Peta lokasi workshop EaterSive di Jl. Gajah Mada Baru No. 135, Surabaya"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
+          </div>
+        </section>
       </main>
 
       <footer className="site-footer" id="footer">
@@ -581,6 +619,7 @@ export default function LandingPage() {
             <a href="#cara-kerja">Cara Kerja</a>
             <a href="#ulasan">Testimoni</a>
             <a href="#faq">Pertanyaan</a>
+            <a href="#lokasi">Lokasi</a>
           </div>
           <div className="footer-column">
             <h2>Bantuan &amp; Kebijakan</h2>

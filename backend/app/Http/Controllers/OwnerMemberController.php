@@ -161,12 +161,37 @@ class OwnerMemberController extends Controller
 
     public function destroyPlan(MembershipPlan $plan): JsonResponse
     {
+        // Soft delete agar paket bisa dipulihkan tanpa memutus membership member.
         $plan->delete();
 
         return response()->json([
             'success' => true,
             'message' => 'Paket membership berhasil dihapus',
             'data' => null,
+        ]);
+    }
+
+    /**
+     * Pulihkan paket membership yang baru saja dihapus.
+     */
+    public function restorePlan(int $plan): JsonResponse
+    {
+        $membershipPlan = MembershipPlan::withTrashed()->find($plan);
+
+        if (! $membershipPlan) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Paket membership tidak ditemukan',
+                'data' => null,
+            ], 404);
+        }
+
+        $membershipPlan->restore();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Paket membership berhasil dipulihkan',
+            'data' => $membershipPlan,
         ]);
     }
 

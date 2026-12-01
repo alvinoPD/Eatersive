@@ -256,6 +256,17 @@
   object-fit: cover;
 }
 
+#page-pesanan-saya .order-history-image-placeholder{
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border-radius: 10px;
+  background: #e9edf3;
+  color: #647084;
+  font-size: 10px;
+}
+
 #page-pesanan-saya .order-history-info h2{
   margin: 0 0 4px;
   font-family: Manrope, sans-serif;
@@ -491,6 +502,10 @@
     height: 52px;
   }
 
+  #page-pesanan-saya .order-history-image-placeholder{
+    width: 52px;
+    height: 52px;
+  }
   #page-pesanan-saya .order-history-total{
     grid-column: 1 / -1;
     justify-items: start;

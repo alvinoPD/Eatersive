@@ -48,6 +48,7 @@ Route::prefix('v1')->group(function (): void {
         Route::put('/{id}', [LayananController::class, 'update'])->middleware(['auth:sanctum', 'admin'])->name('api.v1.layanan.update');
         Route::post('/{id}/foto', [LayananController::class, 'uploadPhoto'])->middleware(['auth:sanctum', 'admin'])->name('api.v1.layanan.photo');
         Route::delete('/{id}', [LayananController::class, 'destroy'])->middleware(['auth:sanctum', 'admin'])->name('api.v1.layanan.destroy');
+        Route::post('/{id}/restore', [LayananController::class, 'restore'])->middleware(['auth:sanctum', 'admin'])->name('api.v1.layanan.restore');
     });
 
     Route::prefix('reviews')->group(function (): void {
@@ -88,6 +89,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/membership-plans', [OwnerMemberController::class, 'storePlan'])->name('api.v1.owner.membership-plans.store');
         Route::put('/membership-plans/{plan}', [OwnerMemberController::class, 'updatePlan'])->name('api.v1.owner.membership-plans.update');
         Route::delete('/membership-plans/{plan}', [OwnerMemberController::class, 'destroyPlan'])->name('api.v1.owner.membership-plans.destroy');
+        Route::post('/membership-plans/{plan}/restore', [OwnerMemberController::class, 'restorePlan'])->name('api.v1.owner.membership-plans.restore');
         Route::get('/profile', [OwnerProfileController::class, 'show'])->name('api.v1.owner.profile.show');
         Route::put('/profile', [OwnerProfileController::class, 'update'])->name('api.v1.owner.profile.update');
         Route::put('/password', [OwnerProfileController::class, 'updatePassword'])->name('api.v1.owner.password.update');

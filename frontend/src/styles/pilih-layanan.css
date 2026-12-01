@@ -332,6 +332,28 @@
   transition: transform 250ms ease;
 }
 
+#page-pilih-layanan .service-image-placeholder{
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  padding: 18px;
+  background: linear-gradient(145deg, #edf0f5, #d9dee8);
+  color: #39465b;
+  text-align: center;
+}
+
+#page-pilih-layanan .service-image-placeholder strong{
+  font-size: 13px;
+}
+
+#page-pilih-layanan .service-image-placeholder span{
+  color: #727d8e;
+  font-size: 10px;
+}
+
 #page-pilih-layanan .service-card:hover .service-image img{
   transform: scale(1.035);
 }

@@ -8,7 +8,6 @@ import {
   paymentMethodLabel,
   type Order,
 } from '../../api/orders';
-import { FALLBACK_IMAGE } from '../../api/layanan';
 import { formatCurrency } from '../../lib/checkout';
 import '../../styles/pesanan-saya.css';
 
@@ -136,11 +135,17 @@ export default function PesananSayaPage() {
                   </header>
 
                   <div className="order-history-body">
-                    <img
-                      src={order.layanan?.foto || FALLBACK_IMAGE}
-                      alt={order.layanan?.nama ?? 'Layanan'}
-                      loading="lazy"
-                    />
+                    {order.layanan?.foto ? (
+                      <img
+                        src={order.layanan.foto}
+                        alt={`Foto ${order.layanan.nama}`}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="order-history-image-placeholder" aria-hidden="true">
+                        Foto
+                      </span>
+                    )}
                     <div className="order-history-info">
                       <h2>
                         {order.layanan?.nama ?? 'Layanan'}

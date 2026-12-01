@@ -64,6 +64,11 @@ export default function PembayaranPage() {
   const [photos, setPhotos] = useState<Partial<Record<PhotoSide, File>>>({});
   const [previews, setPreviews] = useState<Partial<Record<PhotoSide, string>>>({});
 
+  const uploadedPhotoCount = PHOTO_SIDES.filter((side) => photos[side]).length;
+  const missingPhotoSides = PHOTO_SIDES.filter((side) => !photos[side]).map(
+    (side) => PHOTO_SIDE_LABELS[side],
+  );
+
   const items = useMemo(
     () => parseCartItems(new URLSearchParams(location.search).get('items')),
     [location.search],
@@ -84,12 +89,19 @@ export default function PembayaranPage() {
   );
 
   const subtotal = orderItems.reduce(
-    (sum, item) => sum + item.service.price * item.quantity,
+    (sum, item) => sum + Math.round(item.service.price * item.quantity),
     0,
   );
 
   const discountPercent = session?.isMember ? session.discountPercent : 0;
-  const discount = Math.round((subtotal * discountPercent) / 100);
+  const discount = orderItems.reduce(
+    (sum, item) =>
+      sum +
+      Math.round(
+        (Math.round(item.service.price * item.quantity) * discountPercent) / 100,
+      ),
+    0,
+  );
   const total = Math.max(0, subtotal - discount);
 
   useEffect(() => {
@@ -205,6 +217,18 @@ export default function PembayaranPage() {
     if (!session) {
       setBookingMessage('Silakan masuk terlebih dahulu agar pesanan tersimpan di akun Anda.');
       navigate('/login', { state: { from: '/pembayaran' } });
+      return;
+    }
+
+    if (missingPhotoSides.length > 0) {
+      setBookingMessage(
+        `Foto sepatu wajib lengkap 4 sisi sebelum booking. Masih kurang: ${missingPhotoSides.join(
+          ', ',
+        )}. Foto kondisi awal dipakai petugas sebagai bukti agar sepatu ditangani sesuai kondisi dan menghindari kesalahpahaman.`,
+      );
+      document
+        .getElementById('foto-sepatu')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
@@ -401,16 +425,24 @@ export default function PembayaranPage() {
               </form>
             </section>
 
-            <section className="item-photo-card" aria-labelledby="item-photo-title">
+            <section
+              className="item-photo-card"
+              id="foto-sepatu"
+              aria-labelledby="item-photo-title"
+            >
               <div className="card-title">
                 <span className="title-icon" aria-hidden="true">
                   ▣
                 </span>
                 <div>
-                  <h2 id="item-photo-title">Foto Sepatu (Opsional)</h2>
+                  <h2 id="item-photo-title">
+                    Foto Sepatu <span className="item-photo-required-badge">Wajib</span>
+                  </h2>
                   <p>
-                    Unggah 4 sisi sepatu agar petugas mengenali kondisi awal. Format JPG/PNG/WebP,
-                    maksimal 4 MB per foto.
+                    Unggah 4 sisi sepatu sebelum booking: depan, kanan, kiri, dan atas. Foto ini
+                    menjadi bukti kondisi awal sepatu, sehingga petugas dapat menangani sesuai
+                    kondisi dan menghindari kesalahpahaman atau klaim yang tidak diinginkan.
+                    Format JPG/PNG/WebP, maksimal 4 MB per foto.
                   </p>
                 </div>
               </div>
@@ -437,6 +469,7 @@ export default function PembayaranPage() {
                         </span>
                         <strong>{PHOTO_SIDE_LABELS[side]}</strong>
                         <small>Pilih foto</small>
+                        <span className="item-photo-required-badge">Wajib</span>
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
@@ -447,6 +480,17 @@ export default function PembayaranPage() {
                   </div>
                 ))}
               </div>
+              <p
+                className={`item-photo-status${
+                  uploadedPhotoCount === PHOTO_SIDES.length ? ' is-complete' : ''
+                }`}
+                role="status"
+                aria-live="polite"
+              >
+                {uploadedPhotoCount === PHOTO_SIDES.length
+                  ? '✓ Semua foto wajib sudah lengkap.'
+                  : `Wajib: ${uploadedPhotoCount} dari ${PHOTO_SIDES.length} foto terunggah. Lengkapi semua sisi untuk melanjutkan booking.`}
+              </p>
             </section>
 
             <section className="method-section" aria-labelledby="method-title">
@@ -501,7 +545,13 @@ export default function PembayaranPage() {
               <ul className="summary-items" aria-live="polite">
                 {orderItems.map(({ service, quantity }) => (
                   <li className="summary-item" key={service.id}>
-                    <img src={service.thumbnail} alt="" loading="lazy" />
+                    {service.thumbnail ? (
+                      <img src={service.thumbnail} alt="" loading="lazy" />
+                    ) : (
+                      <span className="summary-item-placeholder" aria-hidden="true">
+                        Foto
+                      </span>
+                    )}
                     <span className="summary-item-info">
                       <strong>
                         {quantity > 1 ? `${service.name} × ${quantity}` : service.name}
@@ -609,9 +659,29 @@ export default function PembayaranPage() {
             onClick={(event) => event.stopPropagation()}
           >
             <h2 id="booking-confirm-title">Apakah Anda sudah yakin?</h2>
+            <div className="booking-modal-summary">
+              <div>
+                <span>Subtotal</span>
+                <strong>{formatCurrency(subtotal)}</strong>
+              </div>
+              {session?.isMember && (
+                <div className="booking-modal-discount">
+                  <span>
+                    <span className="booking-discount-icon" aria-hidden="true">
+                      %
+                    </span>
+                    Diskon member ({discountPercent}%)
+                  </span>
+                  <strong>−{formatCurrency(discount)}</strong>
+                </div>
+              )}
+              <div className="booking-modal-total">
+                <span>Total pembayaran</span>
+                <strong>{formatCurrency(total)}</strong>
+              </div>
+            </div>
             <p>
-              Pesanan akan dibuat dengan total <strong>{formatCurrency(total)}</strong>. Pastikan
-              layanan, alamat, dan metode pembayaran sudah benar.
+              Pastikan layanan, alamat, dan metode pembayaran sudah benar sebelum melanjutkan.
             </p>
             <div className="booking-modal-actions">
               <button

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import OwnerShell from '../../components/owner/OwnerShell';
+import UndoToast from '../../components/shared/UndoToast';
 import { getApiErrorMessage } from '../../api/client';
 import {
   createMembershipPlan,
   deleteMembershipPlan,
   fetchOwnerMembers,
+  restoreMembershipPlan,
   updateMembershipPlan,
   updateOwnerMember,
   type MembershipPlan,
@@ -34,6 +36,7 @@ export default function OwnerMembersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [deletedPlan, setDeletedPlan] = useState<MembershipPlan | null>(null);
   const [search, setSearch] = useState('');
 
   const [memberTarget, setMemberTarget] = useState<OwnerMember | null>(null);
@@ -182,14 +185,26 @@ export default function OwnerMembersPage() {
   }
 
   async function removePlan(plan: MembershipPlan) {
-    if (!window.confirm(`Hapus paket "${plan.nama}"? Member yang memakai paket ini akan berakhir.`)) {
-      return;
-    }
-
     try {
       await deleteMembershipPlan(plan.id);
       await reload();
       setMessage(`Paket ${plan.nama} dihapus.`);
+      setDeletedPlan(plan);
+    } catch (deleteError) {
+      setMessage(getApiErrorMessage(deleteError));
+    }
+  }
+
+  async function undoRemovePlan() {
+    if (!deletedPlan) return;
+
+    const plan = deletedPlan;
+    setDeletedPlan(null);
+
+    try {
+      await restoreMembershipPlan(plan.id);
+      await reload();
+      setMessage(`Paket ${plan.nama} berhasil dipulihkan.`);
     } catch (deleteError) {
       setMessage(getApiErrorMessage(deleteError));
     }
@@ -537,6 +552,12 @@ export default function OwnerMembersPage() {
           </div>
         </form>
       </dialog>
+
+      <UndoToast
+        message={deletedPlan ? `Paket "${deletedPlan.nama}" dihapus.` : ''}
+        onUndo={undoRemovePlan}
+        onDismiss={() => setDeletedPlan(null)}
+      />
     </OwnerShell>
   );
 }
