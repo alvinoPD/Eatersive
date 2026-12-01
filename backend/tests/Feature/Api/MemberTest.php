@@ -59,7 +59,7 @@ class MemberTest extends TestCase
                 'nama' => $customer->name,
                 'nomor_telp' => '081234567890',
                 'alamat' => 'Jl. Melati No. 5',
-                'metode_pembayaran' => 'cash',
+                'metode_pembayaran' => 'qris',
             ]);
 
         $response->assertCreated();
