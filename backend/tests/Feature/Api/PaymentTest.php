@@ -113,6 +113,8 @@ class PaymentTest extends TestCase
 
         Http::assertSent(fn (Request $request) =>
             data_get($request->data(), 'transaction_details.gross_amount') === 210000
+            && data_get($request->data(), 'callbacks.finish')
+                === 'http://localhost:5173/konfirmasi-pesanan?order='.$orders[0]->id
         );
 
         foreach ($orders as $order) {

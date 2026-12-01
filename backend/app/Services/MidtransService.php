@@ -45,8 +45,12 @@ class MidtransService
      *
      * @return array{token: string, redirect_url: string}
      */
-    public function createTransaction(string $orderId, int $grossAmount, array $customer = []): array
-    {
+    public function createTransaction(
+        string $orderId,
+        int $grossAmount,
+        array $customer = [],
+        ?string $finishUrl = null,
+    ): array {
         $payload = [
             'transaction_details' => [
                 'order_id' => $orderId,
@@ -56,6 +60,10 @@ class MidtransService
 
         if ($customer !== []) {
             $payload['customer_details'] = $customer;
+        }
+
+        if ($finishUrl !== null) {
+            $payload['callbacks'] = ['finish' => $finishUrl];
         }
 
         $response = $this->request()

@@ -359,6 +359,24 @@ class PesananController extends Controller
             ], 422);
         }
 
+        $allowedOrigins = config('cors.allowed_origins', []);
+        $frontendOrigin = $request->headers->get('Origin');
+        if (! is_string($frontendOrigin) || ! in_array($frontendOrigin, $allowedOrigins, true)) {
+            $frontendOrigin = is_array($allowedOrigins) ? ($allowedOrigins[0] ?? null) : null;
+        }
+
+        if (! is_string($frontendOrigin) || $frontendOrigin === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Origin frontend belum dikonfigurasi untuk URL kembali pembayaran.',
+                'data' => null,
+            ], 500);
+        }
+
+        $finishUrl = rtrim($frontendOrigin, '/').'/konfirmasi-pesanan?'.http_build_query([
+            'order' => $pesanan->id,
+        ]);
+
         $midtransService = new \App\Services\MidtransService();
         $result = $midtransService->createTransaction(
             $attributes['kode_grup'],
@@ -366,7 +384,8 @@ class PesananController extends Controller
             [
                 'nama' => $pesanan->nama,
                 'email' => $pesanan->user?->email ?? '',
-            ]
+            ],
+            $finishUrl,
         );
 
         DB::transaction(function () use ($groupOrders, $attributes, $result) {
