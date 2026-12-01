@@ -60,6 +60,8 @@ Route::prefix('v1')->group(function (): void {
     Route::prefix('orders')->middleware('auth:sanctum')->group(function (): void {
         Route::get('/', [PesananController::class, 'index'])->name('api.v1.orders.index');
         Route::post('/', [PesananController::class, 'store'])->name('api.v1.orders.store');
+        Route::post('/payment/charge', [PesananController::class, 'charge'])->name('api.v1.orders.payment.charge');
+        Route::post('/payment/verify', [PesananController::class, 'verifyPayment'])->name('api.v1.orders.payment.verify');
         Route::post('/photos', [PesananController::class, 'uploadPhotos'])->name('api.v1.orders.photos.store');
         Route::delete('/photos/{id}', [PesananController::class, 'deletePhoto'])->whereNumber('id')->name('api.v1.orders.photos.destroy');
         Route::get('/{id}', [PesananController::class, 'show'])->whereNumber('id')->name('api.v1.orders.show');

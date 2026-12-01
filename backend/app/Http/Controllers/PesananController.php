@@ -126,7 +126,7 @@ class PesananController extends Controller
             'nomor_telp' => ['required', 'string', 'max:20', 'regex:/^[0-9+() -]{8,20}$/'],
             'alamat' => ['required', 'string', 'max:1000'],
             'catatan' => ['nullable', 'string', 'max:1000'],
-            'metode_pembayaran' => ['nullable', Rule::in(['qris', 'va', 'ewallet', 'cash'])],
+            'metode_pembayaran' => ['nullable', Rule::in(['qris', 'va', 'ewallet'])],
             'kode_grup' => ['nullable', 'string', 'max:24'],
         ]);
 
@@ -326,6 +326,177 @@ class PesananController extends Controller
             'success' => true,
             'message' => 'Status pembayaran berhasil diperbarui',
             'data' => $this->format($pesanan, true),
+        ]);
+    }
+
+    /**
+     * Membuat transaksi Midtrans Snap charge.
+     * Body: { "kode_grup": "..." }
+     * Response: { success: true, message: "Transaksi pembayaran berhasil dibuat", data: { token, redirect_url, client_key, snap_js_url, gross_amount } }
+     */
+    public function charge(Request $request): JsonResponse
+    {
+        $attributes = $request->validate([
+            'kode_grup' => ['required', 'string', 'max:24'],
+        ]);
+
+        $pesanan = Pesanan::where('kode_grup', $attributes['kode_grup'])
+            ->where('user_id', $request->user()->id)
+            ->firstOrFail();
+        $groupOrders = Pesanan::where('kode_grup', $attributes['kode_grup'])
+            ->where('user_id', $request->user()->id)
+            ->with('pembayaran')
+            ->get();
+        $grossAmount = (int) round((float) $groupOrders->sum('total_harga'));
+
+        if ($groupOrders->contains(
+            fn (Pesanan $order) => $order->pembayaran?->status_pembayaran !== 'pending',
+        )) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan ini sudah dibayar atau statusnya tidak pending.',
+                'data' => null,
+            ], 422);
+        }
+
+        $midtransService = new \App\Services\MidtransService();
+        $result = $midtransService->createTransaction(
+            $attributes['kode_grup'],
+            $grossAmount,
+            [
+                'nama' => $pesanan->nama,
+                'email' => $pesanan->user?->email ?? '',
+            ]
+        );
+
+        DB::transaction(function () use ($groupOrders, $attributes, $result) {
+            foreach ($groupOrders as $groupOrder) {
+                $groupOrder->pembayaran->update([
+                    'metode_pembayaran' => 'qris',
+                    'midtrans_order_id' => $attributes['kode_grup'],
+                    'snap_token' => $result['token'],
+                    'snap_url' => $result['redirect_url'] !== '' ? $result['redirect_url'] : null,
+                ]);
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Transaksi pembayaran berhasil dibuat',
+            'data' => [
+                'token' => $result['token'],
+                'redirect_url' => $result['redirect_url'],
+                'client_key' => $midtransService->clientKey(),
+                'snap_js_url' => $midtransService->snapJsUrl(),
+                'gross_amount' => $grossAmount,
+            ]
+        ]);
+    }
+
+    /**
+     * Memverifikasi status pembayaran dari Midtrans sebelum pesanan dikonfirmasi.
+     */
+    public function verifyPayment(Request $request): JsonResponse
+    {
+        $attributes = $request->validate([
+            'order_id' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $order = Pesanan::query()
+            ->whereKey($attributes['order_id'])
+            ->where('user_id', $request->user()->id)
+            ->first();
+
+        if (! $order) {
+            return $this->notFound();
+        }
+
+        $groupQuery = Pesanan::query()->where('user_id', $request->user()->id);
+        if ($order->kode_grup) {
+            $groupQuery->where('kode_grup', $order->kode_grup);
+        } else {
+            $groupQuery->whereKey($order->id);
+        }
+
+        $groupOrders = $groupQuery->with('pembayaran')->get();
+
+        if ($groupOrders->every(
+            fn (Pesanan $groupOrder) => $groupOrder->pembayaran?->status_pembayaran === 'paid',
+        )) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Pembayaran telah lunas',
+                'data' => ['status_pembayaran' => 'paid'],
+            ]);
+        }
+
+        $midtransOrderId = $groupOrders
+            ->map(fn (Pesanan $groupOrder) => $groupOrder->pembayaran?->midtrans_order_id)
+            ->first(fn ($value) => is_string($value) && $value !== '');
+
+        if (! is_string($midtransOrderId)) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Pembayaran belum dilakukan',
+                'data' => ['status_pembayaran' => 'pending'],
+            ]);
+        }
+
+        $transaction = (new \App\Services\MidtransService())->transactionStatus($midtransOrderId);
+        $expectedAmount = (int) round((float) $groupOrders->sum('total_harga'));
+        $reportedAmount = $transaction['gross_amount'] ?? null;
+
+        if (! is_numeric($reportedAmount)
+            || (int) round((float) $reportedAmount) !== $expectedAmount) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Jumlah pembayaran Midtrans tidak sesuai dengan total pesanan.',
+                'data' => null,
+            ], 409);
+        }
+
+        $transactionStatus = $transaction['transaction_status'] ?? null;
+        $paymentStatus = match ($transactionStatus) {
+            'settlement' => 'paid',
+            'capture' => ($transaction['fraud_status'] ?? null) === 'accept' ? 'paid' : 'pending',
+            'pending', 'authorize' => 'pending',
+            'expire' => 'expired',
+            'cancel', 'deny' => 'failed',
+            default => null,
+        };
+
+        if (! $paymentStatus) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Midtrans mengembalikan status transaksi yang tidak dikenal.',
+                'data' => null,
+            ], 502);
+        }
+
+        DB::transaction(function () use ($groupOrders, $paymentStatus, $transaction) {
+            foreach ($groupOrders as $groupOrder) {
+                $payment = $groupOrder->pembayaran;
+                if (! $payment) {
+                    continue;
+                }
+
+                $payment->update([
+                    'status_pembayaran' => $paymentStatus,
+                    'transaction_id' => $transaction['transaction_id'] ?? $payment->transaction_id,
+                    'payment_type' => $transaction['payment_type'] ?? $payment->payment_type,
+                    'tanggal_bayar' => $paymentStatus === 'paid'
+                        ? ($payment->tanggal_bayar ?? now())
+                        : null,
+                ]);
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => $paymentStatus === 'paid'
+                ? 'Pembayaran telah lunas'
+                : 'Pembayaran belum lunas',
+            'data' => ['status_pembayaran' => $paymentStatus],
         ]);
     }
 

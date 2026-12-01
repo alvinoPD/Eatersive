@@ -10,6 +10,7 @@ import {
   paymentMethodLabel,
   PAYMENT_STATUS_LABELS,
   type Order,
+  verifyOrderPayment,
 } from '../../api/orders';
 import { formatCurrency } from '../../lib/checkout';
 import '../../styles/konfirmasi-pesanan.css';
@@ -39,10 +40,23 @@ export default function KonfirmasiPesananPage() {
   useEffect(() => {
     if (!orderId) return;
 
+    const confirmationOrderId = orderId;
     let alive = true;
 
-    Promise.all([fetchOrderDetail(orderId), fetchMyOrders()])
-      .then(([detail, mine]) => {
+    async function loadConfirmation() {
+      try {
+        const verification = await verifyOrderPayment(confirmationOrderId);
+        if (!alive) return;
+
+        if (verification.status_pembayaran !== 'paid') {
+          setError('Pembayaran belum lunas. Selesaikan pembayaran sebelum membuka konfirmasi pesanan.');
+          return;
+        }
+
+        const [detail, mine] = await Promise.all([
+          fetchOrderDetail(confirmationOrderId),
+          fetchMyOrders(),
+        ]);
         if (!alive) return;
         setOrder(detail);
         setGroupOrders(
@@ -51,13 +65,14 @@ export default function KonfirmasiPesananPage() {
             : [detail],
         );
         setError('');
-      })
-      .catch((fetchError) => {
+      } catch (fetchError) {
         if (alive) setError(getApiErrorMessage(fetchError));
-      })
-      .finally(() => {
+      } finally {
         if (alive) setLoading(false);
-      });
+      }
+    }
+
+    void loadConfirmation();
 
     return () => {
       alive = false;
@@ -128,12 +143,16 @@ export default function KonfirmasiPesananPage() {
   }
 
   if (!order || error) {
+    const paymentRequired = error.startsWith('Pembayaran belum lunas.');
+
     return (
       <div id="page-konfirmasi">
         <UserHeader />
         <main className="confirmation-layout">
           <section className="confirmation-main">
-            <h1 id="confirmation-title">Rincian Pesanan Tidak Ditemukan</h1>
+            <h1 id="confirmation-title">
+              {paymentRequired ? 'Pembayaran Belum Lunas' : 'Rincian Pesanan Tidak Ditemukan'}
+            </h1>
             <p className="intro">{error}</p>
             <div className="primary-actions">
               <Link className="button button--outline" to="/pesanan-saya">

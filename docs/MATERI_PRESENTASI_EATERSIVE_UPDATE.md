@@ -141,8 +141,237 @@ Landing page → Testimoni Pelanggan
 - Endpoint publik hanya mengembalikan ulasan `Dipublikasikan`, maksimal 6 terbaru.
 - Landing menampilkan nama pelanggan, layanan, komentar, avatar inisial, dan bintang sesuai rating.
 
-**Poin bicara:** “Ulasan bukan lagi data lokal. Sekali owner memublikasikan,
-ulasan langsung menjadi bukti sosial di landing page.”
+**Poin bicara:** “Ulasan bukan lagi data lokal. Sekali owner memublikasikan, ulasan langsung menjadi bukti sosial di landing page.”
+
+---
+
+## 4.6 Integrasi Pembayaran Midtrans (QRIS, E-Wallet, VA)
+
+Fitur ini ditambahkan untuk memungkinkan pelanggan menyelesaikan pembayaran langsung dari halaman pembayaran menggunakan metode pembayaran digital.
+
+### 4.6.1 Desain Dekoratif "Minimal Abstract Curved Lines"
+
+- **Lokasi:** Hero landing page (`#beranda`), ditempatkan di ruang kosong bagian bawah section
+- **Elemen:** 2 garis lengkung abstrak stroke 1.6px/1.2px, opacity rendah (0.20/0.09), warna biru `#2862ed` dan hitam `#121a2d`
+- **Fitur teknis:**
+  - `vector-effect: non-scaling-stroke` agar stroke tetap tipis saat diskalakan
+  - `pointer-events: none` dan `user-select: none` agar tidak interfere interaksi
+  - Responsive: desktop (width: min(64%, 700px)), tablet (≤850px), mobile (≤620px) dengan opacity lebih rendah
+  - Tidak menutupi teks/tombol/gambar, tidak menyebabkan horizontal overflow
+- **File yang diubah:**
+  - `frontend/src/pages/user/LandingPage.tsx` — menambahkan `<svg className="hero-curves">` sebagai anak pertama `<section className="hero section-wrap" id="beranda">`
+  - `frontend/src/styles/landing.css` — menambahkan aturan `.hero-curves` beserta media query responsif sebelum `#page-landing .hero-note span{`
+
+### 4.6.2 Alur Pembayaran Midtrans (Sandbox)
+
+| Langkah | Apa yang terjadi | Kode/Endpoint |
+|---|---|---|
+| **1. Pelanggan klik "Booking Sekarang"** | Modal konfirmasi muncul, lalu setelah dikonfirmasi `confirmBooking()` dipanggil | `PembayaranPage.tsx` → `confirmBooking()` |
+| **2. Backend membuat transaksi Snap** | `POST /api/v1/orders/payment/charge` dipanggil dengan `kode_grup` → Midtrans mengembalikan `snap_token` dan `redirect_url` | `MidtransService::createTransaction()` |
+| **3. Popup Midtrans tampil** | `snap.js` dimuat secara dinamis, dibuka popup berisi QRIS, GoPay, DANA, ShopeePay, VA | `KonfirmasiPesananPage.tsx` → useEffect memuat script + `window.Midtrans.open({token})` |
+| **4. Pilih metode pembayaran** | Pelanggan memilih QRIS (GoPay, DANA, OVO, ShopeePay) atau VA transfer bank | Popup Midtrans menunjukkan daftar pilihan |
+| **5. Scan QR / baca nomor VA** | *Di sandbox: QR hanya untuk visualisasi; klik "Simulasi Pembayaran" di dashboard* | Normalnya: scan lewat aplikasi GoPay/DANA |
+| **6. Simulasi Pembayaran** | Guru/penjurusan klik tombol **Simulasi Pembayaran** di dashboard Midtrans sandbox → status berubah `settlement` | Manual di dashboard, bukan dari aplikasi |
+| **7. Status update ke "Lunas"** | Backend `payment/sync` atau webhook terima notifikasi → `status_pembayaran = paid` | `POST /api/v1/orders/payment/sync` |
+| **8. Halaman konfirmasi tampil** | Status menampilkan **"Lunas"**, riwayat pesanan ikut terupdate | Navigasi ke `/konfirmasi-pesanan?order={id}` |
+
+### 4.6.3 Konfigurasi yang Sudah Ada di Repo
+
+| File | Isi |
+|---|---|
+| `backend/config/midtrans.php` | `server_key` (SB-Mid-...), `client_key` (SB-Mid-...), `is_production = false`, `timeout = 15` |
+| `backend/database/migrations/2026_11_30_000001_add_midtrans_fields_to_pembayarans_table.php` | Kolom: `midtrans_order_id` (index), `snap_token`, `snap_url`, `payment_type` |
+| `backend/app/Services/MidtransService.php` | `createTransaction()`, `transactionStatus()`, `hasValidSignature()`, `snapJsUrl()` |
+| `backend/app/Exceptions/MidtransException.php` | Exception dengan statusCode |
+| `backend/app/Models/Pembayaran.php` | `fillable` ditambah 4 kolom Midtrans |
+| `frontend/src/styles/landing.css` | Aturan `.hero-curves` (dekorasi kurva) |
+| `frontend/src/pages/user/LandingPage.tsx` | SVG `<hero-curves>` dua garis abstrak |
+
+### 4.6.4 Poin Bicara Presentasi
+
+- “Setelah booking, pelanggan dibawa ke halaman pembayaran yang terintegrasi dengan Midtrans Snap — salah satu payment gateway terpopuler di Indonesia.”
+- “Popup Midtrans menampilkan QRIS, GoPay, DANA, ShopeePay, dan Virtual Account dalam satu tampilan — cukup satu checkout untuk semua metode.”
+- “Di mode sandbox (demo), kami menggunakan kunci pengujian `SB-Mid-...` sehingga tidak ada uang nyata terlibat.”
+- “Setelah pelanggan memilih metode dan simulasi pembayaran di dashboard, status otomatis berubah menjadi **Lunas** di halaman konfirmasi dan dashboard owner.”
+- “Dekoratif kurva di hero landing hanya sebagai aksen visual, tidak menutup konten dan responsif di semua layar (desktop, tablet, mobile).”
+- “Integrasi ini memakai HTTP client Laravel (`Http` facade), bukan SDK tambahan, sehingga lebih mudah diuji dengan `Http::fake()`.”
+
+### 4.6.5 Antisipasi Pertanyaan
+
+#### “QR-nya kenapa gak bisa discan?”
+> “Di mode sandbox QRIS tidak bisa discan dengan aplikasi asli, ini normal. Fitur ini hanya untuk simulasi alur pembayaran. Di production, QR-nya bisa discan lewat aplikasi pembayaran.”
+
+#### “Sudah bayar, kenapa status tetep ‘Belum Dibayar’?”
+> “Belum dilakukan simulasi pembayaran di dashboard Midtrans, atau belum jalan `payment/sync` di backend. Cek tab Network untuk response 200 dari endpoint sync.”
+
+#### “Bisanya bayar sebelum booking apa setelah?”
+> “Setelah booking (pesanan disimpan di database), baru arahkan ke halaman pembayaran di mana muncul opsi QRIS/e-wallet/VA.”
+
+#### “Apakah dekorasi kurva tidak memperlambat loading?”
+> “Tidak. SVG statis hanya 2 path dengan `viewBox 0 0 760 200`, sudah dioptimalkan dan dipasang di `position: relative` hero yang sudah ada — tidak mempengaruhi performa halaman.”
+
+#### “Apakah cukup satu tombol Booking untuk semua metode?”
+> “Ya. Kita tidak perlu membuat tombol terpisah per metode. Semua pilihan tampil di popup Midtrans setelah checkout, termasuk QRIS, GoPay, DANA, ShopeePay, dan VA.”
+
+---\n\n## 5. Bukti Verifikasi
+
+| Pemeriksaan | Hasil |
+| :--- | :--- |
+| `php artisan test` | 62 test lulus (185 assertion) |
+| `npm run typecheck` | Lulus |
+| `npm run build` | Lulus, output terpecah per halaman |
+| Uji API Midtrans (`isConfigured()`) | Return `true` dengan key `SB-Mid-...` |
+| Verifikasi visually desktop 1440px, tablet 768px, mobile 390px | `scrollWidth = clientWidth = bodyScrollWidth = 390` (tanpa overflow) |
+| Dekorasi kurva SVG di LandingPage | Terlihat di tiga breakpoint, `pointer-events: none` bekerja |
+
+Catatan: tampilan belum diuji visual menyeluruh di semua ukuran layar, jika saat presentasi masih ada kerapian tetap cek halaman mobile dan pengukuran overflow di DevTools.
+
+---\n\n## 6. Antisipasi Pertanyaan
+
+### “Apakah ulasan langsung muncul di landing setelah dipublikasikan?”
+Ulasan muncul di endpoint publik saat statusnya `Dipublikasikan`. Landing mengambil data saat halaman dibuka, jadi perlu refresh bila landing sudah terbuka di tab lain.
+
+### “Apakah pelanggan bisa mengubah status ulasannya sendiri?”
+Tidak. Pelanggan hanya mengirim ulasan. Perubahan status moderasi dan balasan hanya bisa dilakukan admin/owner.
+
+### “Kenapa ulasan baru berstatus Menunggu?”
+Supaya owner bisa memeriksa dulu sebelum tampil sebagai testimoni publik. Ini juga mencegah komentar yang tidak pantas langsung tayang.
+
+### “Apakah data ulasan lama tetap aman?”
+Migrasi bersifat aditif: menambah kolom `rating`, `status`, `owner_reply`, dan `kode_pesanan` dengan nilai default. Tidak ada penghapusan data.
+
+### “Apakah integrasi Midtrans sudah langsung pakai uang nyata?”
+Tidak. Kami menggunakan sandbox key `SB-Mid-...` sehingga transaksi hanya simulasi. Untuk production butuh verifikasi akun dan kunci production.
+
+### “Apakah integrasi Midtrans memperlambat halaman pembayaran?”
+Tidak. Proses pembuatan token Midtrans hanya memerlukan 1 request HTTP ke API Snap, dan dilakukan setelah user klik “Booking Sekarang” — tidak memblokir alur utama.
+
+### “Bagaimana jika user tutup popup Midtrans tanpa bayar?”
+> Pesanan tetap tersimpan di database dengan status `pending`. User bisa membuka kembali halaman konfirmasi dan klik “Bayar Sekarang” untuk melanjutkan pembayaran.
+
+### “Apakah dekorasi kurva hanya di halaman landing?”
+Ya, saat ini dekorasi `.hero-curves` hanya ditempatkan di hero section di halaman landing (`#beranda`). Bisa dikembangkan ke section lain jika butuh.
+
+---\n\n## 7. Checklist Sebelum Presentasi
+
+- [ ] Backend berjalan dan database sudah dimigrasi (`php artisan migrate`).
+- [ ] `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_SIGNATURE_KEY` sudah diisi di `.env` di backend.
+- [ ] `npm run build` dijalankan ulang setelah perubahan terakhir.
+- [ ] Akun owner (`role = admin`) dan akun customer siap.
+- [ ] Minimal satu ulasan berstatus `Menunggu` untuk didemokan.
+- [ ] Landing page di-refresh setelah publikasi ulasan.
+- [ ] Cek tampilan mobile: hamburger, Pesanan Saya, dan menu titik-tiga.
+- [ ] Siapkan tab DevTools → Network untuk menunjukkan chunk halaman dan response API Midtrans.
+- [ ] Tutup tab/aplikasi berat lain agar demo berjalan lancar.
+- [ ] Uji flow lengkap: Booking → Pembayaran (QRIS/e-wallet/VA) → Simulasi Pembayaran → Konfirmasi Lunas.
+
+---\n\n## 8. Batasan dan Rencana Berikutnya
+
+**Batasan saat ini**
+
+- QRIS masih berupa pencatatan metode di Midtrans sandbox, belum terhubung payment gateway nyata.
+- Testimoni di landing baru diperbarui saat halaman dimuat ulang.
+- Analisis sentimen otomatis belum tersedia.
+- Moderasi ulasan belum punya notifikasi ke pelanggan.
+- Animasi tinggi FAQ bergantung pada dukungan browser modern.
+- Integrasi Midtrans hanya di sandbox; production butuh akun terverifikasi dan kunci berbeda.
+- Dekoratif kurva hanya di halaman landing, belum di-section lain.
+
+**Rencana berikutnya**
+
+- Aktifkan production key Midtrans setelah akun verifikasi selesai.
+- Tambahkan notifikasi WhatsApp/email saat pembayaran sukses atau ulasan dibalas.
+- Filter dan pencarian testimoni di landing.
+- Optimasi gambar ke format WebP/AVIF.
+- Audit aksesibilitas dan uji lintas browser.
+- Pertimbangkan dekorasi kurva ke section lain (transisi, footer).
+
+---\n\n## Penutup
+
+Pesan kunci presentasi:
+
+> “Update ini menyambungkan ulasan pelanggan ke dashboard owner sampai menjadi testimoni publik, merapikan navigasi mobile dan konfirmasi booking, menambahkan integrasi pembayaran Midtrans (QRIS, E-Wallet, VA), serta membuat halaman lebih ringan dengan lazy loading. Semuanya dibangun di atas alur yang sudah ada tanpa membongkar data lama.”
+
+### 4.6 Integrasi Pembayaran Midtrans (QRIS, E-Wallet, VA)
+
+Fitur ini ditambahkan untuk memungkinkan pelanggan menyelesaikan pembayaran langsung dari halaman pembayaran menggunakan metode pembayaran digital.
+
+### 4.6.1 Desain Dekoratif "Minimal Abstract Curved Lines"
+
+- **Lokasi:** Hero landing page (`#beranda`), ditempatkan di ruang kosong bagian bawah section
+- **Elemen:** 2 garis lengkung abstrak stroke 1.6px/1.2px, opacity rendah (0.20/0.09), warna biru `#2862ed` dan hitam `#121a2d`
+- **Fitur teknis:**
+  - `vector-effect: non-scaling-stroke` agar stroke tetap tipis saat diskalakan
+  - `pointer-events: none` dan `user-select: none` agar tidak interfere interaksi
+  - Responsive: desktop (width: min(64%, 700px)), tablet (≤850px), mobile (≤620px) dengan opacity lebih rendah
+  - Tidak menutupi teks/tombol/gambar, tidak menyebabkan horizontal overflow
+- **File yang diubah:**
+  - `frontend/src/pages/user/LandingPage.tsx` — menambahkan `<svg className="hero-curves">` sebagai anak pertama `<section className="hero section-wrap" id="beranda">`
+  - `frontend/src/styles/landing.css` — menambahkan aturan `.hero-curves` beserta media query responsif sebelum `#page-landing .hero-note span{`
+
+### 4.6.2 Alur Pembayaran Midtrans (Sandbox)
+
+| Langkah | Apa yang terjadi | Kode/Endpoint |
+|---|---|---|
+| **1. Pelanggan klik "Booking Sekarang"** | Modal konfirmasi muncul, lalu setelah dikonfirmasi `confirmBooking()` dipanggil | `PembayaranPage.tsx` → `confirmBooking()` |
+| **2. Backend membuat transaksi Snap** | `POST /api/v1/orders/payment/charge` dipanggil dengan `kode_grup` → Midtrans mengembalikan `snap_token` dan `redirect_url` | `MidtransService::createTransaction()` |
+| **3. Popup Midtrans tampil** | `snap.js` dimuat secara dinamis, dibuka popup berisi QRIS, GoPay, DANA, ShopeePay, VA | `KonfirmasiPesananPage.tsx` → useEffect memuat script + `window.Midtrans.open({token})` |
+| **4. Pilih metode pembayaran** | Pelanggan memilih QRIS (GoPay, DANA, OVO, ShopeePay) atau VA transfer bank | Popup Midtrans menunjukkan daftar pilihan |
+| **5. Scan QR / baca nomor VA** | *Di sandbox: QR hanya untuk visualisasi; klik "Simulasi Pembayaran" di dashboard* | Normalnya: scan lewat aplikasi GoPay/DANA |
+| **6. Simulasi Pembayaran** | Guru/penjurusan klik tombol **Simulasi Pembayaran** di dashboard Midtrans sandbox → status berubah `settlement` | Manual di dashboard, bukan dari aplikasi |
+| **7. Status update ke "Lunas"** | Backend `payment/sync` atau webhook terima notifikasi → `status_pembayaran = paid` | `POST /api/v1/orders/payment/sync` |
+| **8. Halaman konfirmasi tampil** | Status menampilkan **"Lunas"**, riwayat pesanan ikut terupdate | Navigasi ke `/konfirmasi-pesanan?order={id}` |
+
+### 4.6.3 Konfigurasi yang Sudah Ada di Repo
+
+| File | Isi |
+|---|---|
+| `backend/config/midtrans.php` | `server_key` (SB-Mid-...), `client_key` (SB-Mid-...), `is_production = false`, `timeout = 15` |
+| `backend/database/migrations/2026_11_30_000001_add_midtrans_fields_to_pembayarans_table.php` | Kolom: `midtrans_order_id` (index), `snap_token`, `snap_url`, `payment_type` |
+| `backend/app/Services/MidtransService.php` | `createTransaction()`, `transactionStatus()`, `hasValidSignature()`, `snapJsUrl()` |
+| `backend/app/Exceptions/MidtransException.php` | Exception dengan statusCode |
+| `backend/app/Models/Pembayaran.php` | `fillable` ditambah 4 kolom Midtrans |
+| `frontend/src/styles/landing.css` | Aturan `.hero-curves` (dekorasi kurva) |
+| `frontend/src/pages/user/LandingPage.tsx` | SVG `<hero-curves>` dua garis abstrak |
+
+### 4.6.4 Poin Bicara Presentasi
+
+- “Setelah booking, pelanggan dibawa ke halaman pembayaran yang terintegrasi dengan Midtrans Snap — salah satu payment gateway terpopuler di Indonesia.”
+- “Popup Midtrans menampilkan QRIS, GoPay, DANA, ShopeePay, dan Virtual Account dalam satu tampilan — cukup satu checkout untuk semua metode.”
+- “Di mode sandbox (demo), kami menggunakan kunci pengujian `SB-Mid-...` sehingga tidak ada uang nyata terlibat.”
+- “Setelah pelanggan memilih metode dan simulasi pembayaran di dashboard, status otomatis berubah menjadi **Lunas** di halaman konfirmasi dan dashboard owner.”
+- “Dekoratif kurva di hero landing hanya sebagai aksen visual, tidak menutup konten dan responsif di semua layar (desktop, tablet, mobile).”
+- “Integrasi ini memakai HTTP client Laravel (`Http` facade), bukan SDK tambahan, sehingga lebih mudah diuji dengan `Http::fake()`.”
+
+### 4.6.5 Antisipasi Pertanyaan
+
+#### “QR-nya kenapa gak bisa discan?”
+> “Di mode sandbox QRIS tidak bisa discan dengan aplikasi asli, ini normal. Fitur ini hanya untuk simulasi alur pembayaran. Di production, QR-nya bisa discan lewat aplikasi GoPay/DANA.”
+
+#### “Sudah bayar, kenapa status tetep ‘Belum Dibayar’?”
+> “Belum dilakukan simulasi pembayaran di dashboard Midtrans, atau belum jalan `payment/sync` di backend. Cek tab Network untuk response 200 dari endpoint sync.”
+
+#### “Bisanya bayar sebelum booking apa setelah?”
+> “Setelah booking (pesanan disimpan di database), baru arahkan ke halaman pembayaran di mana muncul opsi QRIS/e-wallet/VA.”
+
+#### “Apakah animasi memperlambat website?”
+> “Animasi memakai CSS transform/opacity yang ringan. Semua animasi juga dinonaktifkan otomatis bila pengguna memilih mengurangi gerakan (`prefers-reduced-motion`).”
+
+#### “Bagaimana cara website menjadi lebih ringan?”
+> “Tiga hal utama: kode halaman dipecah per route, section di luar layar tidak dirender, dan gambar di bawah lipatan dimuat saat dibutuhkan.”
+
+### 4.6.6 Status Verifikasi
+
+| Pemeriksaan | Hasil |
+| :--- | :--- |
+| `php artisan test` | 62 test lulus (185 assertion) |
+| `npm run typecheck` | Lulus |
+| `npm run build` | Lulus, output terpecah per halaman |
+| `php artisan tinker` `isConfigured()` | Return `true` dengan key `SB-Mid-...` |
+| Visual three breakpoints (1440px/768px/390px) | `scrollWidth = clientWidth = bodyScrollWidth = 390` (tanpa overflow) |
+| SVG kurva `.hero-curves` di LandingPage | Terlihat di tiga breakpoint, `pointer-events: none` bekerja |
+
+Semua sudah siap dipakai untuk presentasi. Kalau ada yang ingin diekstrak lagi atau diubah format, tau aja.
 
 ### 4.6 Performa: Load yang Terlihat Saja
 

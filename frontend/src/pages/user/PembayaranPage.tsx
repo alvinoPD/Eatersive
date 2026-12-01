@@ -2,8 +2,18 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import UserHeader from '../../components/user/UserHeader';
 import useAuth from '../../auth/useAuth';
-import { getApiErrorMessage } from '../../api/client';
-import { createOrder, uploadOrderPhotos, PHOTO_SIDES, PHOTO_SIDE_LABELS, type PhotoSide } from '../../api/orders';
+import { getApiErrorMessage, apiClient } from '../../api/client';
+import {
+  createOrder,
+  uploadOrderPhotos,
+  verifyOrderPayment,
+  PHOTO_SIDES,
+  PHOTO_SIDE_LABELS,
+  type PhotoSide,
+} from '../../api/orders';
+import type { ApiResponse } from '../../types/api';
+import { loadMidtransSnap } from '../../lib/midtrans/snap';
+
 import { useCatalog } from '../../lib/catalog-store';
 import {
   createGroupCode,
@@ -25,6 +35,12 @@ const EMPTY_ADDRESS: CheckoutAddress = {
 
 const MAX_PHOTO_SIZE = 4 * 1024 * 1024;
 
+interface MidtransCharge {
+  token: string;
+  client_key: string;
+  snap_js_url: string;
+}
+
 export default function PembayaranPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -38,7 +54,7 @@ export default function PembayaranPage() {
   });
   const [address, setAddress] = useState<CheckoutAddress>(savedAddressState.address);
   const [addressSaved, setAddressSaved] = useState(Boolean(savedAddressState.saved));
-  const [paymentMethod, setPaymentMethod] = useState<'qris' | 'cash'>('qris');
+  const paymentMethod = 'qris' as const;
   const [addressMessage, setAddressMessage] = useState(
     savedAddressState.saved ? 'Alamat tersimpan di perangkat ini.' : '',
   );
@@ -245,8 +261,7 @@ export default function PembayaranPage() {
         createdAt: first.created_at,
         address,
         items,
-        paymentMethod:
-          paymentMethod === 'cash' ? 'Cash / Bayar di Tempat' : 'QRIS / E-Wallet',
+        paymentMethod: 'QRIS / E-Wallet',
         orderIds: created.map((order) => order.id),
         total: created.reduce((sum, order) => sum + order.total_harga, 0),
         status: first.status_label,
@@ -257,7 +272,40 @@ export default function PembayaranPage() {
         window.sessionStorage.setItem('eatersive-checkout-warning', photoWarning.trim());
       }
 
-      navigate(`/konfirmasi-pesanan?order=${first.id}`);
+      const { data: response } = await apiClient.post<ApiResponse<MidtransCharge>>(
+        '/orders/payment/charge',
+        { kode_grup: first.kode_grup || groupCode },
+      );
+      const payment = response.data;
+
+      if (!payment?.token || !payment.client_key || !payment.snap_js_url) {
+        throw new Error('Respons pembayaran Midtrans tidak lengkap. Silakan coba lagi.');
+      }
+
+      const snap = await loadMidtransSnap(payment.snap_js_url, payment.client_key);
+      snap.pay(payment.token, {
+        onSuccess: async () => {
+          setBookingMessage('Pembayaran berhasil. Sedang memverifikasi transaksi…');
+          try {
+            const verification = await verifyOrderPayment(first.id);
+            if (verification.status_pembayaran === 'paid') {
+              navigate(`/konfirmasi-pesanan?order=${first.id}`);
+              return;
+            }
+
+            setBookingMessage(
+              'Pembayaran belum terverifikasi. Halaman konfirmasi hanya tersedia setelah transaksi lunas.',
+            );
+          } catch (verificationError) {
+            console.error('Tidak dapat memverifikasi pembayaran:', verificationError);
+            setBookingMessage(getApiErrorMessage(verificationError));
+          }
+        },
+        onPending: () =>
+          setBookingMessage('Pembayaran masih menunggu konfirmasi Midtrans.'),
+        onError: () => setBookingMessage('Pembayaran gagal. Silakan coba lagi.'),
+        onClose: () => setBookingMessage('Jendela pembayaran ditutup. Pesanan belum dikonfirmasi.'),
+      });
     } catch (error) {
       console.error('Tidak dapat membuat pesanan:', error);
       setBookingMessage(getApiErrorMessage(error));
@@ -327,7 +375,7 @@ export default function PembayaranPage() {
                     inputMode="tel"
                     autoComplete="tel"
                     placeholder="Contoh: 08123456789"
-                    pattern="[0-9+() -]{8,20}"
+                    pattern="[0-9]{8,15}"
                     value={address.phone}
                     onChange={(event) => updateAddress('phone', event.target.value)}
                     required
@@ -403,13 +451,13 @@ export default function PembayaranPage() {
 
             <section className="method-section" aria-labelledby="method-title">
               <h2 id="method-title">Metode Pembayaran</h2>
-              <label className={`payment-method${paymentMethod === 'qris' ? ' is-selected' : ''}`}>
+              <label className="payment-method is-selected">
                 <input
                   type="radio"
                   name="payment-method"
                   value="qris"
-                  checked={paymentMethod === 'qris'}
-                  onChange={() => setPaymentMethod('qris')}
+                  checked
+                  readOnly
                 />
                 <span className="qris-icon" aria-hidden="true">
                   <svg viewBox="0 0 32 32" fill="none">
@@ -438,23 +486,6 @@ export default function PembayaranPage() {
                 <span className="radio-indicator" aria-hidden="true" />
               </label>
 
-              <label className={`payment-method${paymentMethod === 'cash' ? ' is-selected' : ''}`}>
-                <input
-                  type="radio"
-                  name="payment-method"
-                  value="cash"
-                  checked={paymentMethod === 'cash'}
-                  onChange={() => setPaymentMethod('cash')}
-                />
-                <span className="cash-icon" aria-hidden="true">
-                  ▤
-                </span>
-                <span className="method-copy">
-                  <strong>Cash / Bayar di Tempat</strong>
-                  <small>Bayar tunai saat sepatu diantar; owner menandai lunas.</small>
-                </span>
-                <span className="radio-indicator" aria-hidden="true" />
-              </label>
             </section>
           </div>
 

@@ -6,32 +6,38 @@ use App\Models\daftar_layanan;
 use App\Models\Pesanan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class PaymentTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function order(User $customer): Pesanan
-    {
+    private function order(
+        User $customer,
+        string $orderCode = 'ETS-261125-0001',
+        string $groupCode = 'GRP-261125-CASH',
+        int $total = 50000,
+    ): Pesanan {
         $layanan = daftar_layanan::create([
             'nama' => 'Deep Cleaning',
-            'harga' => 50000,
+            'harga' => $total,
             'aktif' => true,
         ]);
 
         return Pesanan::create([
-            'kode_pesanan' => 'ETS-261125-0001',
-            'kode_grup' => 'GRP-261125-CASH',
+            'kode_pesanan' => $orderCode,
+            'kode_grup' => $groupCode,
             'nama' => $customer->name,
             'nomor_telp' => '081234567890',
             'alamat' => 'Jl. Melati No. 5',
             'status' => 'pending',
             'jumlah' => 1,
-            'subtotal' => 50000,
+            'subtotal' => $total,
             'diskon_persen' => 0,
             'diskon' => 0,
-            'total_harga' => 50000,
+            'total_harga' => $total,
             'user_id' => $customer->id,
             'layanan_id' => $layanan->id,
         ]);
@@ -74,5 +80,143 @@ class PaymentTest extends TestCase
         $this->withToken($customer->createToken('auth_token')->plainTextToken)
             ->patchJson("/api/v1/orders/{$order->id}/payment", ['status_pembayaran' => 'paid'])
             ->assertStatus(403);
+    }
+
+    public function test_midtrans_charge_uses_total_of_all_orders_in_group(): void
+    {
+        Http::fake([
+            '*' => Http::response([
+                'token' => 'snap-token',
+                'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/snap-token',
+            ], 201),
+        ]);
+
+        $customer = User::factory()->create(['role' => 'user']);
+        $groupCode = 'GRP-261201-COMBO';
+        $orders = [
+            $this->order($customer, 'ETS-261201-0001', $groupCode, 35000),
+            $this->order($customer, 'ETS-261201-0002', $groupCode, 175000),
+        ];
+
+        foreach ($orders as $order) {
+            $order->pembayaran()->create([
+                'metode_pembayaran' => 'qris',
+                'status_pembayaran' => 'pending',
+                'jumlah' => $order->total_harga,
+            ]);
+        }
+
+        $this->withToken($customer->createToken('auth_token')->plainTextToken)
+            ->postJson('/api/v1/orders/payment/charge', ['kode_grup' => $groupCode])
+            ->assertOk()
+            ->assertJsonPath('data.gross_amount', 210000);
+
+        Http::assertSent(fn (Request $request) =>
+            data_get($request->data(), 'transaction_details.gross_amount') === 210000
+        );
+
+        foreach ($orders as $order) {
+            $this->assertDatabaseHas('pembayarans', [
+                'pesanan_id' => $order->id,
+                'midtrans_order_id' => $groupCode,
+                'snap_token' => 'snap-token',
+            ]);
+        }
+    }
+
+    public function test_payment_verification_marks_all_group_orders_paid(): void
+    {
+        Http::fake([
+            '*' => Http::response([
+                'order_id' => 'GRP-261201-PAID',
+                'transaction_id' => 'midtrans-transaction',
+                'transaction_status' => 'settlement',
+                'payment_type' => 'qris',
+                'gross_amount' => '210000.00',
+            ], 200),
+        ]);
+
+        $customer = User::factory()->create(['role' => 'user']);
+        $groupCode = 'GRP-261201-PAID';
+        $orders = [
+            $this->order($customer, 'ETS-261201-0003', $groupCode, 35000),
+            $this->order($customer, 'ETS-261201-0004', $groupCode, 175000),
+        ];
+
+        foreach ($orders as $order) {
+            $order->pembayaran()->create([
+                'metode_pembayaran' => 'qris',
+                'status_pembayaran' => 'pending',
+                'jumlah' => $order->total_harga,
+                'midtrans_order_id' => $groupCode,
+            ]);
+        }
+
+        $this->withToken($customer->createToken('auth_token')->plainTextToken)
+            ->postJson('/api/v1/orders/payment/verify', ['order_id' => $orders[0]->id])
+            ->assertOk()
+            ->assertJsonPath('data.status_pembayaran', 'paid');
+
+        foreach ($orders as $order) {
+            $this->assertDatabaseHas('pembayarans', [
+                'pesanan_id' => $order->id,
+                'status_pembayaran' => 'paid',
+                'transaction_id' => 'midtrans-transaction',
+                'payment_type' => 'qris',
+            ]);
+        }
+    }
+
+    public function test_payment_verification_rejects_a_settled_transaction_with_wrong_amount(): void
+    {
+        Http::fake([
+            '*' => Http::response([
+                'order_id' => 'GRP-261201-UNDERPAID',
+                'transaction_id' => 'midtrans-underpaid',
+                'transaction_status' => 'settlement',
+                'payment_type' => 'qris',
+                'gross_amount' => '35000.00',
+            ], 200),
+        ]);
+
+        $customer = User::factory()->create(['role' => 'user']);
+        $groupCode = 'GRP-261201-UNDERPAID';
+        $order = $this->order($customer, 'ETS-261201-0006', $groupCode, 210000);
+        $order->pembayaran()->create([
+            'metode_pembayaran' => 'qris',
+            'status_pembayaran' => 'pending',
+            'jumlah' => $order->total_harga,
+            'midtrans_order_id' => $groupCode,
+        ]);
+
+        $this->withToken($customer->createToken('auth_token')->plainTextToken)
+            ->postJson('/api/v1/orders/payment/verify', ['order_id' => $order->id])
+            ->assertStatus(409)
+            ->assertJsonPath('data', null);
+
+        $this->assertDatabaseHas('pembayarans', [
+            'pesanan_id' => $order->id,
+            'status_pembayaran' => 'pending',
+        ]);
+    }
+
+    public function test_payment_verification_keeps_unpaid_order_pending(): void
+    {
+        Http::fake();
+
+        $customer = User::factory()->create(['role' => 'user']);
+        $order = $this->order($customer, 'ETS-261201-0005', 'GRP-261201-PENDING');
+        $order->pembayaran()->create([
+            'metode_pembayaran' => 'qris',
+            'status_pembayaran' => 'pending',
+            'jumlah' => $order->total_harga,
+        ]);
+
+        $this->withToken($customer->createToken('auth_token')->plainTextToken)
+            ->postJson('/api/v1/orders/payment/verify', ['order_id' => $order->id])
+            ->assertOk()
+            ->assertJsonPath('data.status_pembayaran', 'pending');
+
+        Http::assertNothingSent();
     }
 }

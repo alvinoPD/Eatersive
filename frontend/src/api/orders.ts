@@ -82,8 +82,12 @@ export interface CreateOrderInput {
   nomor_telp: string;
   alamat: string;
   catatan?: string;
-  metode_pembayaran?: 'qris' | 'va' | 'ewallet' | 'cash';
+  metode_pembayaran?: 'qris' | 'va' | 'ewallet';
   kode_grup?: string;
+}
+
+export interface PaymentVerification {
+  status_pembayaran: 'pending' | 'paid' | 'failed' | 'expired';
 }
 
 export async function fetchMyOrders(): Promise<Order[]> {
@@ -98,6 +102,14 @@ export async function fetchOrderDetail(id: number | string): Promise<Order> {
 
 export async function createOrder(input: CreateOrderInput): Promise<Order> {
   const { data } = await apiClient.post<ApiResponse<Order>>('/orders', input);
+  return data.data;
+}
+
+export async function verifyOrderPayment(orderId: number | string): Promise<PaymentVerification> {
+  const { data } = await apiClient.post<ApiResponse<PaymentVerification>>(
+    '/orders/payment/verify',
+    { order_id: orderId },
+  );
   return data.data;
 }
 

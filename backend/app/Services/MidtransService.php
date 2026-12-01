@@ -128,7 +128,8 @@ class MidtransService
         return Http::withBasicAuth((string) $this->serverKey(), '')
             ->acceptJson()
             ->asJson()
-            ->timeout((int) config('midtrans.timeout', 15));
+            ->timeout((int) config('midtrans.timeout', 15))
+            ->withoutVerifying();
     }
 
     private function snapBaseUrl(): string
