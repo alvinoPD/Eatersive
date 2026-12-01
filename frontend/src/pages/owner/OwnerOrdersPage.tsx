@@ -18,6 +18,7 @@ type CategoryFilter = 'all' | 'Cleaning' | 'Treatment' | 'Repair' | 'Unyellowing
 type StatusFilter = 'all' | OrderStatus;
 
 const ACTIVE_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'processing', 'quality_check'];
+const PAGE_SIZE = 10;
 
 const STATUS_CLASS: Record<OrderStatus, string> = {
   pending: 'status--waiting',
@@ -38,6 +39,7 @@ export default function OwnerOrdersPage() {
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [sort, setSort] = useState<SortOrder>('newest');
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     document.title = 'Kelola Pesanan — EaterSive';
@@ -87,6 +89,12 @@ export default function OwnerOrdersPage() {
   const totalOrders = orders.length;
   const processOrders = orders.filter((order) => ACTIVE_STATUSES.includes(order.status)).length;
   const doneOrders = orders.filter((order) => order.status === 'completed').length;
+  const pageCount = Math.ceil(visibleOrders.length / PAGE_SIZE);
+  const currentPage = Math.min(page, Math.max(pageCount, 1));
+  const pageOrders = visibleOrders.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  );
 
   function openOrder(orderId: number) {
     navigate(`/owner/orders/${orderId}`);
@@ -143,14 +151,20 @@ export default function OwnerOrdersPage() {
                 placeholder="Cari kode, pelanggan, layanan..."
                 autoComplete="off"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
               />
             </label>
             <label className="select-field select-field--category">
               <span className="visually-hidden">Filter kategori</span>
               <select
                 value={category}
-                onChange={(event) => setCategory(event.target.value as CategoryFilter)}
+                onChange={(event) => {
+                  setCategory(event.target.value as CategoryFilter);
+                  setPage(1);
+                }}
               >
                 <option value="all">Filter Kategori</option>
                 <option value="Cleaning">Cleaning</option>
@@ -163,7 +177,10 @@ export default function OwnerOrdersPage() {
               <span className="visually-hidden">Filter status</span>
               <select
                 value={status}
-                onChange={(event) => setStatus(event.target.value as StatusFilter)}
+                onChange={(event) => {
+                  setStatus(event.target.value as StatusFilter);
+                  setPage(1);
+                }}
               >
                 <option value="all">Filter Status</option>
                 <option value="pending">Menunggu</option>
@@ -176,7 +193,13 @@ export default function OwnerOrdersPage() {
             </label>
             <label className="select-field select-field--sort">
               <span className="visually-hidden">Urutkan pesanan</span>
-              <select value={sort} onChange={(event) => setSort(event.target.value as SortOrder)}>
+              <select
+                value={sort}
+                onChange={(event) => {
+                  setSort(event.target.value as SortOrder);
+                  setPage(1);
+                }}
+              >
                 <option value="newest">Urutkan: Terbaru</option>
                 <option value="oldest">Urutkan: Terlama</option>
                 <option value="customer">Urutkan: Nama A–Z</option>
@@ -236,7 +259,7 @@ export default function OwnerOrdersPage() {
                     </tr>
                   ))
                 ) : (
-                  visibleOrders.map((order, index) => (
+                  pageOrders.map((order, index) => (
                   <tr
                     className="order-row"
                     key={order.id}
@@ -258,7 +281,7 @@ export default function OwnerOrdersPage() {
                     }}
                   >
                     <td className="number-cell row-number">
-                      {String(index + 1).padStart(2, '0')}
+                      {String((currentPage - 1) * PAGE_SIZE + index + 1).padStart(2, '0')}
                     </td>
                     <td>
                       <Link className="order-id" to={`/owner/orders/${order.id}`}>
@@ -315,8 +338,43 @@ export default function OwnerOrdersPage() {
                 ? 'Memuat pesanan…'
                 : visibleOrders.length === 0
                   ? 'Tidak ada pesanan yang ditampilkan'
-                  : `Menampilkan ${visibleOrders.length} dari ${orders.length} pesanan`}
+                  : `Menampilkan ${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(
+                      currentPage * PAGE_SIZE,
+                      visibleOrders.length,
+                    )} dari ${visibleOrders.length} pesanan`}
             </p>
+            {!loading && pageCount > 1 && (
+              <nav className="orders-pagination" aria-label="Halaman daftar pesanan">
+                <button
+                  type="button"
+                  aria-label="Halaman sebelumnya"
+                  disabled={currentPage === 1}
+                  onClick={() => setPage(currentPage - 1)}
+                >
+                  Sebelumnya
+                </button>
+                {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
+                  <button
+                    key={pageNumber}
+                    type="button"
+                    aria-label={`Halaman ${pageNumber}`}
+                    aria-current={currentPage === pageNumber ? 'page' : undefined}
+                    className={currentPage === pageNumber ? 'is-current' : ''}
+                    onClick={() => setPage(pageNumber)}
+                  >
+                    {pageNumber}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  aria-label="Halaman berikutnya"
+                  disabled={currentPage === pageCount}
+                  onClick={() => setPage(currentPage + 1)}
+                >
+                  Berikutnya
+                </button>
+              </nav>
+            )}
             <button
               className="reset-button"
               type="button"
@@ -325,6 +383,7 @@ export default function OwnerOrdersPage() {
                 setCategory('all');
                 setStatus('all');
                 setSort('newest');
+                setPage(1);
                 searchRef.current?.focus();
               }}
             >
