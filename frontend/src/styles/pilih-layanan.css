@@ -129,6 +129,10 @@
   margin-bottom: 26px;
 }
 
+#page-pilih-layanan .back-link{
+  display: none;
+}
+
 #page-pilih-layanan .breadcrumb{
   display: inline-block;
   margin-bottom: 8px;
@@ -792,6 +796,39 @@
 
   #page-pilih-layanan .page-heading{
     margin-bottom: 20px;
+  }
+
+  /* Tombol kembali ke landing page, khusus pengguna HP. */
+  #page-pilih-layanan .back-link{
+    display: inline-flex;
+    min-height: 34px;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 12px;
+    padding: 0 13px 0 9px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: #fff;
+    color: #5f6776;
+    font-size: 10px;
+    font-weight: 600;
+    transition: border-color 150ms ease, color 150ms ease;
+  }
+
+  #page-pilih-layanan .back-link:hover,
+  #page-pilih-layanan .back-link:focus-visible{
+    border-color: #cbd8fa;
+    color: var(--blue);
+  }
+
+  #page-pilih-layanan .back-link svg{
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.9;
   }
 
   #page-pilih-layanan .page-heading h1{

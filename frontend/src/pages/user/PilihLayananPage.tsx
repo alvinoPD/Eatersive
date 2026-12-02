@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import UserHeader from '../../components/user/UserHeader';
 import { SERVICE_CATEGORIES, type FilterCategory } from '../../lib/catalog';
 import { useCatalog } from '../../lib/catalog-store';
@@ -73,6 +73,12 @@ export default function PilihLayananPage() {
 
       <main className="page-wrap">
         <section className="page-heading">
+          <Link className="back-link" to="/" aria-label="Kembali ke landing page">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 5 8 12l7 7" />
+            </svg>
+            <span>Kembali</span>
+          </Link>
           <span className="breadcrumb">Pilih Layanan</span>
           <h1>Rawat Sepatu Anda</h1>
           <p>

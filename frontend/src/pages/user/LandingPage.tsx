@@ -46,9 +46,8 @@ const WHATSAPP_URL =
   'https://wa.me/6281234567890?text=Halo%20EaterSive%2C%20saya%20ingin%20bertanya%20tentang%20layanan.';
 
 const STORE_ADDRESS = 'Jl. Gajah Mada Baru No. 135, Wonokromo, Surabaya';
-const MAP_EMBED_URL = `https://www.google.com/maps?q=${encodeURIComponent(
-  STORE_ADDRESS,
-)}&z=16&output=embed`;
+const MAP_EMBED_URL =
+  'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3957.4680037847743!2d112.71874547496354!3d-7.30119959270644!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2dd7fbbdceff947f%3A0x6c7d71330fa17dca!2sEatersive%20Shoes%20(Cuci%20Sepatu%20Surabaya)!5e0!3m2!1sid!2sus!4v1796202658768!5m2!1sid!2sus';
 const MAP_LINK = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(STORE_ADDRESS)}`;
 
 export default function LandingPage() {
@@ -597,7 +596,7 @@ export default function LandingPage() {
               src={MAP_EMBED_URL}
               title="Peta lokasi workshop EaterSive di Jl. Gajah Mada Baru No. 135, Surabaya"
               loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
+              referrerPolicy="strict-origin-when-cross-origin"
               allowFullScreen
             />
           </div>
