@@ -18,10 +18,13 @@ import { useCatalog } from '../../lib/catalog-store';
 import {
   createGroupCode,
   formatCurrency,
+  normalizePhoneNumber,
   parseCartItems,
   readCheckoutAddress,
   saveCheckoutAddress,
   saveConfirmationOrder,
+  validateCheckoutAddress,
+  validatePhoneNumber,
 } from '../../lib/checkout';
 import type { CheckoutAddress } from '../../types/eatersive';
 import '../../styles/pembayaran.css';
@@ -50,14 +53,21 @@ export default function PembayaranPage() {
   const previewUrls = useRef<string[]>([]);
   const [savedAddressState] = useState(() => {
     const saved = readCheckoutAddress();
-    return { saved, address: { ...EMPTY_ADDRESS, ...saved } };
+    const nextAddress = { ...EMPTY_ADDRESS, ...saved };
+    nextAddress.phone = normalizePhoneNumber(nextAddress.phone);
+    return { saved, address: nextAddress };
   });
   const [address, setAddress] = useState<CheckoutAddress>(savedAddressState.address);
-  const [addressSaved, setAddressSaved] = useState(Boolean(savedAddressState.saved));
+  const [addressSaved, setAddressSaved] = useState(
+    Boolean(savedAddressState.saved) &&
+      !validateCheckoutAddress(savedAddressState.address.address) &&
+      !validatePhoneNumber(savedAddressState.address.phone),
+  );
   const paymentMethod = 'qris' as const;
   const [addressMessage, setAddressMessage] = useState(
     savedAddressState.saved ? 'Alamat tersimpan di perangkat ini.' : '',
   );
+  const [addressMessageError, setAddressMessageError] = useState(false);
   const [bookingMessage, setBookingMessage] = useState('');
   const [pending, setPending] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -129,20 +139,51 @@ export default function PembayaranPage() {
 
   function updateAddress(field: keyof CheckoutAddress, value: string) {
     setAddress((current) => ({ ...current, [field]: value }));
+    setAddressSaved(false);
+    setAddressMessage('');
+    setAddressMessageError(false);
     setBookingMessage('');
+  }
+
+  /** Mengembalikan field pertama yang formatnya belum benar. */
+  function checkAddressForm(data: CheckoutAddress): {
+    field: 'address' | 'phone';
+    message: string;
+  } | null {
+    const addressError = validateCheckoutAddress(data.address);
+    if (addressError) return { field: 'address', message: addressError };
+
+    const phoneError = validatePhoneNumber(data.phone);
+    if (phoneError) return { field: 'phone', message: phoneError };
+
+    return null;
   }
 
   function handleSaveAddress(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!formRef.current?.reportValidity()) return;
 
+    const nextAddress = { ...address, phone: normalizePhoneNumber(address.phone) };
+    setAddress(nextAddress);
+
+    const invalid = checkAddressForm(nextAddress);
+    if (invalid) {
+      setAddressSaved(false);
+      setAddressMessageError(true);
+      setAddressMessage(invalid.message);
+      formRef.current?.querySelector<HTMLInputElement>(`[name="${invalid.field}"]`)?.focus();
+      return;
+    }
+
     try {
-      saveCheckoutAddress(address);
+      saveCheckoutAddress(nextAddress);
       setAddressSaved(true);
+      setAddressMessageError(false);
       setAddressMessage('Alamat berhasil disimpan di perangkat ini.');
     } catch (error) {
       console.error('Tidak dapat menyimpan alamat:', error);
       setAddressSaved(true);
+      setAddressMessageError(false);
       setAddressMessage(
         'Alamat disimpan sementara untuk demo ini, tetapi tidak dapat disimpan di perangkat.',
       );
@@ -204,6 +245,19 @@ export default function PembayaranPage() {
       return;
     }
 
+    const nextAddress = { ...address, phone: normalizePhoneNumber(address.phone) };
+    if (nextAddress.phone !== address.phone) setAddress(nextAddress);
+
+    const invalidAddress = checkAddressForm(nextAddress);
+    if (invalidAddress) {
+      setAddressSaved(false);
+      setAddressMessageError(true);
+      setAddressMessage(invalidAddress.message);
+      setBookingMessage(invalidAddress.message);
+      formRef.current?.querySelector<HTMLInputElement>(`[name="${invalidAddress.field}"]`)?.focus();
+      return;
+    }
+
     if (!addressSaved) {
       setBookingMessage('Simpan alamat terlebih dahulu sebelum membuat booking.');
       return;
@@ -254,7 +308,7 @@ export default function PembayaranPage() {
           layanan_id: Number(id),
           jumlah: quantity,
           nama: address.recipient,
-          nomor_telp: address.phone,
+          nomor_telp: normalizePhoneNumber(address.phone),
           alamat: address.address,
           catatan: address.notes,
           metode_pembayaran: paymentMethod,
@@ -374,11 +428,19 @@ export default function PembayaranPage() {
                   <input
                     name="address"
                     autoComplete="street-address"
-                    placeholder="Contoh: Jl. Yang pernah ada"
+                    placeholder="Contoh: Jl. Melati No. 5, RT 02/RW 03, Kel. Sukamaju, Kec. Cibeunying, Bandung 40123"
                     value={address.address}
                     onChange={(event) => updateAddress('address', event.target.value)}
+                    onBlur={() => {
+                      const trimmed = address.address.trim();
+                      if (trimmed !== address.address) updateAddress('address', trimmed);
+                    }}
                     required
                   />
+                  <small className="field-hint">
+                    Tulis alamat lengkap: nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan, dan
+                    kota. Jangan hanya menulis nama jalan atau kota saja.
+                  </small>
                 </label>
                 <label className="form-field">
                   <span>Nama Penerima</span>
@@ -398,12 +460,19 @@ export default function PembayaranPage() {
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
-                    placeholder="Contoh: 08123456789"
-                    pattern="[0-9]{8,15}"
+                    placeholder="Contoh: +6281234567890"
                     value={address.phone}
                     onChange={(event) => updateAddress('phone', event.target.value)}
+                    onBlur={() => {
+                      const normalized = normalizePhoneNumber(address.phone);
+                      if (normalized !== address.phone) updateAddress('phone', normalized);
+                    }}
                     required
                   />
+                  <small className="field-hint">
+                    Wajib diawali +62. Nomor yang diawali 0 akan otomatis diubah, mis. 0812…
+                    menjadi +62812…
+                  </small>
                 </label>
                 <label className="form-field">
                   <span>Catatan</span>
@@ -415,7 +484,11 @@ export default function PembayaranPage() {
                   />
                 </label>
                 <div className="address-actions">
-                  <p className="address-message" role="status" aria-live="polite">
+                  <p
+                    className={`address-message${addressMessageError ? ' is-error' : ''}`}
+                    role="status"
+                    aria-live="polite"
+                  >
                     {addressMessage}
                   </p>
                   <button className="save-button" type="submit">

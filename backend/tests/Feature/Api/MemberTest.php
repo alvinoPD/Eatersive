@@ -57,7 +57,7 @@ class MemberTest extends TestCase
                 'layanan_id' => $layanan->id,
                 'jumlah' => 2,
                 'nama' => $customer->name,
-                'nomor_telp' => '081234567890',
+                'nomor_telp' => '+6281234567890',
                 'alamat' => 'Jl. Melati No. 5',
                 'metode_pembayaran' => 'qris',
             ]);

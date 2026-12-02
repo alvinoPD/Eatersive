@@ -123,7 +123,7 @@ class PesananController extends Controller
             'layanan_id' => ['required', 'integer', 'exists:daftar_layanans,id'],
             'jumlah' => ['required', 'integer', 'min:1', 'max:99'],
             'nama' => ['required', 'string', 'max:255'],
-            'nomor_telp' => ['required', 'string', 'max:20', 'regex:/^[0-9+() -]{8,20}$/'],
+            'nomor_telp' => ['required', 'string', 'max:20', 'regex:/^\+62[0-9]{8,13}$/'],
             'alamat' => ['required', 'string', 'max:1000'],
             'catatan' => ['nullable', 'string', 'max:1000'],
             'metode_pembayaran' => ['nullable', Rule::in(['qris', 'va', 'ewallet'])],

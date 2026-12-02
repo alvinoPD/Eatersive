@@ -52,7 +52,7 @@ class OrderTest extends TestCase
                 'layanan_id' => $layanan->id,
                 'jumlah' => 2,
                 'nama' => 'Budi Santoso',
-                'nomor_telp' => '081234567890',
+                'nomor_telp' => '+6281234567890',
                 'alamat' => 'Jl. Melati No. 5',
                 'catatan' => 'Titip di pos',
                 'metode_pembayaran' => 'qris',
@@ -75,6 +75,23 @@ class OrderTest extends TestCase
             'status_pembayaran' => 'pending',
         ]);
         $this->assertDatabaseCount('pesanan_status_histories', 1);
+    }
+
+    public function test_create_order_requires_phone_with_62_country_code(): void
+    {
+        $user = User::factory()->create();
+        $layanan = $this->layanan();
+
+        $this->withToken($user->createToken('auth_token')->plainTextToken)
+            ->postJson('/api/v1/orders', [
+                'layanan_id' => $layanan->id,
+                'jumlah' => 1,
+                'nama' => 'Budi Santoso',
+                'nomor_telp' => '081234567890',
+                'alamat' => 'Jl. Melati No. 5',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('nomor_telp');
     }
 
     public function test_create_order_requires_authentication(): void

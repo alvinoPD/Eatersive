@@ -266,8 +266,19 @@
   line-height: 1.4;
 }
 
+#page-pembayaran .address-message.is-error{
+  color: #b42318;
+  font-weight: 600;
+}
+
 #page-pembayaran .address-message:empty{
   display: none;
+}
+
+#page-pembayaran .field-hint{
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.5;
 }
 
 #page-pembayaran .save-button{
