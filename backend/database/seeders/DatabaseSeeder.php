@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -12,14 +11,13 @@ class DatabaseSeeder extends Seeder
 
     /**
      * Seed the application's database.
+     *
+     * Tidak membuat akun uji berpassword publik (dulu test@example.com /
+     * password), karena perintah ini juga dijalankan di server produksi.
+     * Akun owner dibuat dari OWNER_NAME / OWNER_EMAIL / OWNER_PASSWORD di .env.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $this->call(OwnerUserSeeder::class);
     }
 }
