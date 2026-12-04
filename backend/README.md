@@ -8,8 +8,16 @@ Backend REST API untuk template **Laravel + React TypeScript**. Dokumentasi leng
 composer install
 cp .env.example .env
 php artisan key:generate
+php artisan migrate
 php artisan serve
 ```
+
+Migration `create_default_owner_account` otomatis membuat akun owner
+(`role = admin`) saat migrasi, jadi setelah deploy cukup jalankan
+`php artisan migrate --force` di VPS. Kredensial diambil dari `OWNER_NAME`,
+`OWNER_EMAIL`, dan `OWNER_PASSWORD` di `.env` (default `owner@eatersive.id` /
+`owner123`). Untuk membuat ulang atau mengganti password akun owner, jalankan
+`php artisan db:seed --class=OwnerUserSeeder`.
 
 ## Endpoint
 

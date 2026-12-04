@@ -119,4 +119,21 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Akun Owner Default
+    |--------------------------------------------------------------------------
+    |
+    | Dipakai OwnerUserSeeder agar akun owner (role "admin") bisa dibuat ulang
+    | di environment lain, misalnya VPS, lewat `php artisan db:seed`. Nilai di
+    | bawah bisa ditimpa lewat OWNER_NAME, OWNER_EMAIL, dan OWNER_PASSWORD.
+    |
+    */
+
+    'owner' => [
+        'name' => env('OWNER_NAME', 'Admin EaterSive'),
+        'email' => env('OWNER_EMAIL', 'owner@eatersive.id'),
+        'password' => env('OWNER_PASSWORD', 'owner123'),
+    ],
+
 ];
