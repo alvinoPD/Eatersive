@@ -378,6 +378,7 @@ class PesananController extends Controller
         ]);
 
         $midtransService = new \App\Services\MidtransService();
+        $midtransService->assertSnapConfigured();
         $result = $midtransService->createTransaction(
             $attributes['kode_grup'],
             $grossAmount,

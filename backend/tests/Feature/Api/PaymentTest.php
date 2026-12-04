@@ -84,6 +84,12 @@ class PaymentTest extends TestCase
 
     public function test_midtrans_charge_uses_total_of_all_orders_in_group(): void
     {
+        config([
+            'midtrans.server_key' => 'SB-Mid-server-test-key',
+            'midtrans.client_key' => 'SB-Mid-client-test-key',
+            'midtrans.is_production' => false,
+        ]);
+
         Http::fake([
             '*' => Http::response([
                 'token' => 'snap-token',
@@ -126,8 +132,31 @@ class PaymentTest extends TestCase
         }
     }
 
+    public function test_midtrans_charge_returns_configuration_error_when_keys_are_missing(): void
+    {
+        Http::fake();
+
+        $customer = User::factory()->create(['role' => 'user']);
+        $order = $this->order($customer, 'ETS-261204-0001', 'GRP-261204-NOKEY');
+        $order->pembayaran()->create([
+            'metode_pembayaran' => 'qris',
+            'status_pembayaran' => 'pending',
+            'jumlah' => $order->total_harga,
+        ]);
+
+        $this->withToken($customer->createToken('auth_token')->plainTextToken)
+            ->postJson('/api/v1/orders/payment/charge', ['kode_grup' => 'GRP-261204-NOKEY'])
+            ->assertStatus(503)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'MIDTRANS_SERVER_KEY belum diatur di backend/.env. Masukkan key Midtrans server dari dashboard.');
+
+        Http::assertNothingSent();
+    }
+
     public function test_payment_verification_marks_all_group_orders_paid(): void
     {
+        config(['midtrans.server_key' => 'SB-Mid-server-test-key']);
+
         Http::fake([
             '*' => Http::response([
                 'order_id' => 'GRP-261201-PAID',
@@ -171,6 +200,8 @@ class PaymentTest extends TestCase
 
     public function test_payment_verification_rejects_a_settled_transaction_with_wrong_amount(): void
     {
+        config(['midtrans.server_key' => 'SB-Mid-server-test-key']);
+
         Http::fake([
             '*' => Http::response([
                 'order_id' => 'GRP-261201-UNDERPAID',

@@ -28,6 +28,12 @@ class MidtransService
         return filled($key) ? (string) $key : null;
     }
 
+    public function assertSnapConfigured(): void
+    {
+        $this->assertKeyConfigured($this->serverKey(), 'MIDTRANS_SERVER_KEY', 'server');
+        $this->assertKeyConfigured($this->clientKey(), 'MIDTRANS_CLIENT_KEY', 'client');
+    }
+
     public function isProduction(): bool
     {
         return (bool) config('midtrans.is_production', false);
@@ -70,7 +76,7 @@ class MidtransService
             ->post($this->snapBaseUrl().'/snap/v1/transactions', $payload);
 
         if ($response->failed()) {
-            throw new MidtransException($this->errorMessage($response), $response->status());
+            throw new MidtransException($this->errorMessage($response));
         }
 
         $data = $response->json();
@@ -97,7 +103,7 @@ class MidtransService
             ->get($this->apiBaseUrl().'/v2/'.rawurlencode($orderId).'/status');
 
         if ($response->failed()) {
-            throw new MidtransException($this->errorMessage($response), $response->status());
+            throw new MidtransException($this->errorMessage($response));
         }
 
         $data = $response->json();
@@ -133,11 +139,36 @@ class MidtransService
 
     private function request(): PendingRequest
     {
-        return Http::withBasicAuth((string) $this->serverKey(), '')
+        $serverKey = $this->serverKey();
+        $this->assertKeyConfigured($serverKey, 'MIDTRANS_SERVER_KEY', 'server');
+
+        return Http::withBasicAuth($serverKey, '')
             ->acceptJson()
             ->asJson()
             ->timeout((int) config('midtrans.timeout', 15))
             ->withoutVerifying();
+    }
+
+    private function assertKeyConfigured(?string $key, string $environmentName, string $keyType): void
+    {
+        if ($key === null) {
+            throw new MidtransException(
+                "{$environmentName} belum diatur di backend/.env. Masukkan key Midtrans {$keyType} dari dashboard.",
+                503,
+            );
+        }
+
+        $expectedPrefix = $this->isProduction()
+            ? "Mid-{$keyType}-"
+            : "SB-Mid-{$keyType}-";
+
+        if (! str_starts_with($key, $expectedPrefix)) {
+            $mode = $this->isProduction() ? 'production' : 'sandbox';
+            throw new MidtransException(
+                "{$environmentName} tidak sesuai dengan mode Midtrans {$mode}. Gunakan key {$mode} yang benar.",
+                503,
+            );
+        }
     }
 
     private function snapBaseUrl(): string
