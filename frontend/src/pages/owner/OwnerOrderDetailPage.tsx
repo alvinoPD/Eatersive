@@ -16,6 +16,7 @@ import {
 } from '../../api/orders';
 import { formatCurrency } from '../../lib/checkout';
 import '../../styles/owner-order-detail.css';
+import '../../styles/owner-widgets.css';
 
 const NEXT_STATUSES: Record<OrderStatus, OrderStatus[]> = {
   pending: ['confirmed', 'cancelled'],

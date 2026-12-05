@@ -15,6 +15,7 @@ import {
 } from '../../api/owner';
 import { formatCurrency } from '../../lib/checkout';
 import '../../styles/members.css';
+import '../../styles/owner-widgets.css';
 
 const EMPTY_DATA: OwnerMembersResponse = {
   members: [],
@@ -323,12 +324,19 @@ export default function OwnerMembersPage() {
                 void reload();
               }}
             >
-              <input
-                type="search"
-                placeholder="Cari nama, email, atau telepon..."
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
+              <span className="members-search-field">
+                <svg className="members-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="m16 16 4 4" />
+                </svg>
+                <input
+                  type="search"
+                  aria-label="Cari nama, email, atau telepon pelanggan"
+                  placeholder="Cari nama, email, atau telepon..."
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </span>
               <button type="submit">Cari</button>
             </form>
           </div>

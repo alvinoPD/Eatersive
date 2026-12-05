@@ -10,6 +10,7 @@ import {
 import useAuth from '../../auth/useAuth';
 import '../../styles/owner-order-detail.css';
 import '../../styles/owner-settings.css';
+import '../../styles/owner-widgets.css';
 
 export default function OwnerSettingsPage() {
   const { session, updateSessionUser } = useAuth();
