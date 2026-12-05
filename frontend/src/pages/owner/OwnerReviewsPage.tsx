@@ -10,6 +10,7 @@ import { REVIEW_PAGE_SIZE } from '../../data/ownerReviews';
 import { initialsAvatar } from '../../lib/avatar';
 import type { OwnerReview, OwnerReviewStatus } from '../../types/eatersive';
 import '../../styles/owner-reviews.css';
+import '../../styles/owner-widgets.css';
 
 type StatusFilter = 'all' | OwnerReviewStatus;
 

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Storage;
+use App\Support\StorageUrl;
 
 class daftar_layanan extends Model
 {
@@ -36,19 +36,7 @@ class daftar_layanan extends Model
     protected function foto(): Attribute
     {
         return Attribute::make(
-            get: function (?string $value): ?string {
-                if (! $value) {
-                    return null;
-                }
-
-                if (str_starts_with($value, 'http')
-                    || str_starts_with($value, 'data:')
-                    || str_starts_with($value, '/')) {
-                    return $value;
-                }
-
-                return Storage::disk('public')->url($value);
-            },
+            get: fn (?string $value): ?string => StorageUrl::for($value),
         );
     }
 

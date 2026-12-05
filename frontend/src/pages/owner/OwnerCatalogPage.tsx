@@ -21,6 +21,7 @@ import {
 import { formatCurrency } from '../../lib/checkout';
 import type { OwnerCatalogService, ServiceCategory } from '../../types/eatersive';
 import '../../styles/owner-catalog.css';
+import '../../styles/owner-widgets.css';
 
 type CategoryFilter = 'all' | ServiceCategory;
 type SortOption = 'newest' | 'oldest' | 'name' | 'price-low' | 'price-high';

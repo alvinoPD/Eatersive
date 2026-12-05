@@ -23,6 +23,47 @@ const STATUS_CLASS: Record<string, string> = {
   cancelled: 'status--cancelled',
 };
 
+const ICON_WALLET = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3" y="6" width="18" height="13" rx="3" />
+    <path d="M3 10.5h18M16 15h1.5" />
+  </svg>
+);
+
+const ICON_ORDER = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="5" y="3.5" width="14" height="17" rx="2.5" />
+    <path d="M9 8.5h6M9 12.5h6M9 16.5h4" />
+  </svg>
+);
+
+const ICON_USERS = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="9" cy="8" r="3" />
+    <path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M16.5 5.6a3 3 0 0 1 0 5.6M17.6 14.3a5 5 0 0 1 2.9 4.6" />
+  </svg>
+);
+
+const ICON_TAG = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M20.5 12.6 12.6 20.5 3.5 11.4V3.5h7.9l9.1 9.1Z" />
+    <circle cx="7.6" cy="7.6" r="1.2" />
+  </svg>
+);
+
+const ICON_CATALOG = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="m20 13-7 7-10-10V4h6l11 9Z" />
+    <circle cx="7.5" cy="7.5" r="1" />
+  </svg>
+);
+
+const ICON_REVIEW = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M5 5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-6 3V7a2 2 0 0 1 2-2Z" />
+  </svg>
+);
+
 const EMPTY: OwnerDashboardSummary = {
   total_orders: 0,
   pending_orders: 0,
@@ -159,6 +200,10 @@ export default function OwnerDashboardPage() {
 
         <section className="metrics-grid" aria-label="Ringkasan metrik">
           <article className="metric-card metric-card--revenue">
+            <div className="metric-top">
+              <span className="metric-icon metric-icon--blue">{ICON_WALLET}</span>
+              <span className="metric-chip">Lunas</span>
+            </div>
             <div className="metric-copy">
               <p>Total Pendapatan</p>
               <strong>{loading ? '—' : formatCurrency(summary.total_revenue)}</strong>
@@ -166,6 +211,9 @@ export default function OwnerDashboardPage() {
             </div>
           </article>
           <article className="metric-card">
+            <div className="metric-top">
+              <span className="metric-icon metric-icon--amber">{ICON_ORDER}</span>
+            </div>
             <div className="metric-copy">
               <p>Pesanan Baru</p>
               <strong>{loading ? '—' : summary.pending_orders}</strong>
@@ -173,19 +221,44 @@ export default function OwnerDashboardPage() {
             </div>
           </article>
           <article className="metric-card">
+            <div className="metric-top">
+              <span className="metric-icon metric-icon--green">{ICON_USERS}</span>
+            </div>
             <div className="metric-copy">
               <p>Pelanggan Aktif</p>
               <strong>{loading ? '—' : summary.active_customers}</strong>
               <span>{summary.member_count} member aktif</span>
             </div>
           </article>
-          <article className="metric-card">
+          <article className="metric-card metric-card--discount">
+            <div className="metric-top">
+              <span className="metric-icon metric-icon--violet">{ICON_TAG}</span>
+            </div>
             <div className="metric-copy">
               <p>Total Diskon Member</p>
               <strong>{loading ? '—' : formatCurrency(summary.total_discount)}</strong>
               <span>akumulasi semua pesanan</span>
             </div>
           </article>
+        </section>
+
+        <section className="quick-actions" aria-label="Aksi cepat">
+          <Link className="quick-action" to="/owner/orders">
+            <span className="quick-action-icon quick-action-icon--amber">{ICON_ORDER}</span>
+            <span>Pesanan</span>
+          </Link>
+          <Link className="quick-action" to="/owner/catalog">
+            <span className="quick-action-icon quick-action-icon--blue">{ICON_CATALOG}</span>
+            <span>Katalog</span>
+          </Link>
+          <Link className="quick-action" to="/owner/members">
+            <span className="quick-action-icon quick-action-icon--green">{ICON_USERS}</span>
+            <span>Member</span>
+          </Link>
+          <Link className="quick-action" to="/owner/reviews">
+            <span className="quick-action-icon quick-action-icon--violet">{ICON_REVIEW}</span>
+            <span>Review</span>
+          </Link>
         </section>
 
         <div className="dashboard-grid">
