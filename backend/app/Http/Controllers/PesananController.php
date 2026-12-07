@@ -33,6 +33,8 @@ class PesananController extends Controller
 
     public const PHOTO_SIDES = ['depan', 'kanan', 'kiri', 'atas'];
 
+    public const SHIPPING_METHODS = ['pickup', 'delivery'];
+
     /**
      * Transisi status yang diizinkan. Tidak ada transisi mundur.
      */
@@ -124,7 +126,19 @@ class PesananController extends Controller
             'jumlah' => ['required', 'integer', 'min:1', 'max:99'],
             'nama' => ['required', 'string', 'max:255'],
             'nomor_telp' => ['required', 'string', 'max:20', 'regex:/^\+62[0-9]{8,13}$/'],
-            'alamat' => ['required', 'string', 'max:1000'],
+            'metode_pengiriman' => ['required', Rule::in(self::SHIPPING_METHODS)],
+            'alamat' => [
+                'nullable',
+                'string',
+                'max:1000',
+                Rule::requiredIf(fn () => $request->input('metode_pengiriman') === 'delivery'),
+                function ($attribute, $value, $fail) use ($request) {
+                    if ($request->input('metode_pengiriman') === 'delivery'
+                        && ! Str::contains(Str::lower((string) $value), 'surabaya')) {
+                        $fail('Delivery hanya tersedia untuk area Surabaya. Pilih ambil sendiri jika alamat Anda di luar Surabaya.');
+                    }
+                },
+            ],
             'catatan' => ['nullable', 'string', 'max:1000'],
             'metode_pembayaran' => ['nullable', Rule::in(['qris', 'va', 'ewallet'])],
             'kode_grup' => ['nullable', 'string', 'max:24'],
@@ -168,7 +182,8 @@ class PesananController extends Controller
                 'kode_grup' => $kodeGrup,
                 'nama' => $attributes['nama'],
                 'nomor_telp' => $attributes['nomor_telp'],
-                'alamat' => $attributes['alamat'],
+                'alamat' => $attributes['alamat'] ?? null,
+                'metode_pengiriman' => $attributes['metode_pengiriman'],
                 'catatan' => $attributes['catatan'] ?? null,
                 'status' => 'pending',
                 'jumlah' => $jumlah,
@@ -652,6 +667,7 @@ class PesananController extends Controller
             'nama' => $pesanan->nama,
             'nomor_telp' => $pesanan->nomor_telp,
             'alamat' => $pesanan->alamat,
+            'metode_pengiriman' => $pesanan->metode_pengiriman,
             'catatan' => $pesanan->catatan,
             'status' => $pesanan->status,
             'status_label' => self::STATUS_LABELS[$pesanan->status] ?? $pesanan->status,

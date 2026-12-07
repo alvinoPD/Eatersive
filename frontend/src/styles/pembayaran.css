@@ -281,6 +281,156 @@
   line-height: 1.5;
 }
 
+#page-pembayaran .shipping-section{
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 21px 22px 17px;
+  border: 1px solid #dfe3e9;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.34);
+  box-shadow: 0 3px 6px rgba(16, 27, 47, 0.1);
+}
+
+#page-pembayaran .shipping-section .card-title{
+  margin-bottom: 0;
+}
+
+#page-pembayaran .card-hint{
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+#page-pembayaran .shipping-required-badge{
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fff3d6;
+  color: #8a5b00;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+
+#page-pembayaran .shipping-options{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+#page-pembayaran .shipping-option{
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  padding: 13px 14px;
+  border: 1.5px solid #dfe3e9;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+#page-pembayaran .shipping-option.is-selected{
+  border-color: var(--blue);
+  background: #eef2fb;
+}
+
+#page-pembayaran .shipping-option input{
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+#page-pembayaran .shipping-option-copy{
+  display: grid;
+  gap: 3px;
+  padding-right: 20px;
+}
+
+#page-pembayaran .shipping-option-copy strong{
+  font-size: 11px;
+}
+
+#page-pembayaran .shipping-option-copy small{
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+#page-pembayaran .shipping-radio{
+  position: absolute;
+  top: 14px;
+  right: 13px;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #c3ccda;
+  border-radius: 50%;
+  background: #fff;
+}
+
+#page-pembayaran .shipping-option.is-selected .shipping-radio{
+  border: 4px solid var(--blue);
+}
+
+#page-pembayaran .shipping-option input:focus-visible ~ .shipping-radio{
+  outline: 3px solid #9bb5ee;
+  outline-offset: 2px;
+}
+
+#page-pembayaran .shipping-message{
+  margin: 0;
+  color: #b42318;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+#page-pembayaran .shipping-message:empty{
+  display: none;
+}
+
+#page-pembayaran .address-card--waiting{
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+#page-pembayaran .address-waiting{
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+#page-pembayaran .pickup-outlet{
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px dashed #b9c8ea;
+  border-radius: 9px;
+  background: #f4f7ff;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+#page-pembayaran .pickup-outlet strong{
+  color: var(--ink);
+  font-size: 11px;
+}
+
+#page-pembayaran .pickup-outlet span{
+  color: #3c4759;
+}
+
+#page-pembayaran .pickup-outlet small{
+  color: var(--muted);
+  font-size: 9px;
+}
+
 #page-pembayaran .save-button{
   min-width: 155px;
   min-height: 34px;
@@ -994,6 +1144,10 @@
 }
 
 @media (max-width: 760px) {
+  #page-pembayaran .shipping-options {
+    grid-template-columns: 1fr;
+  }
+
   #page-pembayaran .item-photo-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

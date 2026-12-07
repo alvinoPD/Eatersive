@@ -6,6 +6,13 @@ export const ORDER_STORAGE_KEY = 'eatersive-confirmation-order';
 /** Panjang minimal alamat lengkap yang diterima saat checkout. */
 export const ADDRESS_MIN_LENGTH = 20;
 
+/** Outlet yang dipakai pelanggan saat memilih ambil sendiri. */
+export const PICKUP_OUTLET = {
+  name: 'EaterSive Shoes Surabaya',
+  address: 'Jl. Gajah Mada Baru No. 135, Wonokromo, Surabaya',
+  hours: 'Setiap hari, 08.00–20.00 WIB',
+};
+
 /**
  * Menyeragamkan nomor telepon Indonesia ke format +62.
  * "0812...", "62812...", dan "+62 812..." semuanya menjadi "+62812...".
@@ -41,6 +48,15 @@ export function validateCheckoutAddress(value: string): string {
 
   if (!address.includes(',')) {
     return 'Lengkapi wilayah setelah nama jalan dan nomor, mis. "..., Kel. Sukamaju, Kec. Cibeunying, Bandung".';
+  }
+
+  return '';
+}
+
+/** Delivery hanya dilayani untuk alamat di area Surabaya. */
+export function validateDeliveryArea(value: string): string {
+  if (!/surabaya/i.test(value)) {
+    return 'Delivery hanya tersedia untuk area Surabaya. Pilih "Ambil Sendiri" jika alamat Anda di luar Surabaya.';
   }
 
   return '';
@@ -178,6 +194,10 @@ export function readConfirmationOrder(): CheckoutOrder | null {
         : undefined,
       total: typeof candidate.total === 'number' ? candidate.total : undefined,
       status: typeof candidate.status === 'string' ? candidate.status : undefined,
+      shippingMethod:
+        candidate.shippingMethod === 'pickup' || candidate.shippingMethod === 'delivery'
+          ? candidate.shippingMethod
+          : undefined,
       groupCode: typeof candidate.groupCode === 'string' ? candidate.groupCode : undefined,
     };
   } catch {

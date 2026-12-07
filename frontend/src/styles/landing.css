@@ -729,8 +729,19 @@
   position: absolute;
   right: 10px;
   bottom: 12px;
-  font-size: 54px;
-  filter: saturate(0.8);
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 4px 12px rgba(24, 84, 110, 0.12);
+}
+
+#page-landing .delivery-art img{
+  width: 38px;
+  height: auto;
+  object-fit: contain;
 }
 
 #page-landing .testimonials{
@@ -1392,6 +1403,26 @@
     grid-column: span 1;
   }
 
+  #page-landing .promo-card--repair .promo-content{
+    width: 50%;
+    padding: 14px 12px;
+  }
+
+  #page-landing .promo-card--repair .promo-content strong{
+    font-size: 19px;
+  }
+
+  #page-landing .promo-card--repair .promo-content > span{
+    max-width: 100%;
+    font-size: 8px;
+  }
+
+  #page-landing .promo-card--repair img{
+    right: 0;
+    width: 48%;
+    object-position: center;
+  }
+
   #page-landing .promo-card--gear .promo-content, #page-landing .promo-card--delivery .promo-content{
     padding: 14px 10px;
   }
@@ -1404,14 +1435,24 @@
     font-size: 8px;
   }
 
+  #page-landing .promo-card--gear img{
+    width: 100%;
+    height: 32%;
+  }
+
   #page-landing .promo-card--delivery .promo-content strong{
     font-size: 19px;
   }
 
   #page-landing .delivery-art{
-    right: 2px;
-    bottom: 6px;
-    font-size: 42px;
+    right: 6px;
+    bottom: 8px;
+    width: 42px;
+    height: 42px;
+  }
+
+  #page-landing .delivery-art img{
+    width: 29px;
   }
 
   #page-landing .testimonials{

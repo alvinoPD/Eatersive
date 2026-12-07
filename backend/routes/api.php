@@ -9,6 +9,7 @@ use App\Http\Controllers\OwnerDashboardController;
 use App\Http\Controllers\OwnerMemberController;
 use App\Http\Controllers\OwnerProfileController;
 use App\Http\Controllers\PesananController;
+use App\Http\Controllers\PublicFileController;
 use App\Http\Controllers\RiviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,11 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/captcha', [CaptchaController::class, 'show'])
         ->middleware('throttle:30,1')
         ->name('api.v1.captcha.show');
+
+    // Menyajikan gambar hasil upload tanpa bergantung pada symlink storage:link.
+    Route::get('/files/{path}', [PublicFileController::class, 'show'])
+        ->where('path', '.*')
+        ->name('api.v1.files.show');
 
     Route::prefix('auth')->group(function (): void {
         Route::post('/register', [Authcontroller::class, 'register'])->name('api.v1.auth.register');

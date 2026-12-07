@@ -1,0 +1,204 @@
+/*
+ * Skin widget bersama untuk halaman owner: pesanan, katalog, review, member,
+ * detail pesanan, dan pengaturan. Palet disamakan dengan dashboard:
+ * biru #2862ed, amber #e47800, hijau #04a06d, ungu #6b46e5.
+ *
+ * Selector diberi awalan `html` supaya spesifisitasnya selalu lebih tinggi dari
+ * aturan di CSS tiap halaman, karena urutan muat chunk CSS bisa berbeda-beda.
+ */
+
+/* Jarak grid diseragamkan dengan dashboard. */
+html #page-owner-orders .summary-grid,
+html #page-owner-catalog .summary-grid,
+html #page-owner-reviews .stats-grid,
+html #page-owner-members .members-stats {
+  gap: 10px;
+}
+
+/* ---- Kartu ringkasan ---- */
+html #page-owner-orders .summary-card,
+html #page-owner-catalog .summary-card,
+html #page-owner-reviews .stat-card,
+html #page-owner-members .members-stats article {
+  border: 1px solid #e9ecf2;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 10px 26px -20px rgba(23, 32, 51, 0.75);
+}
+
+/* Kartu pertama jadi kartu utama bertinta biru, seirama dengan kartu pendapatan. */
+html #page-owner-orders .summary-card--total,
+html #page-owner-catalog .summary-card--total,
+html #page-owner-reviews .stat-card:first-child,
+html #page-owner-members .members-stats article:first-child {
+  border-color: #dbe7ff;
+  background: linear-gradient(135deg, #eef4ff, #f9fbff 60%, #fff);
+  box-shadow: 0 16px 30px -22px rgba(40, 98, 237, 0.9);
+}
+
+html #page-owner-orders .summary-card--total strong,
+html #page-owner-catalog .summary-card--total strong,
+html #page-owner-reviews .stat-card:first-child strong,
+html #page-owner-members .members-stats article:first-child strong {
+  color: #2862ed;
+}
+
+/* ---- Ikon kartu ringkasan ---- */
+html #page-owner-orders .summary-icon,
+html #page-owner-catalog .summary-icon,
+html #page-owner-reviews .stat-icon {
+  border-radius: 12px;
+}
+
+html #page-owner-orders .summary-icon--blue,
+html #page-owner-catalog .summary-icon--blue,
+html #page-owner-reviews .stat-icon--blue {
+  background: #eff4ff;
+  color: #2862ed;
+}
+
+html #page-owner-orders .summary-icon--orange,
+html #page-owner-catalog .summary-icon--orange,
+html #page-owner-reviews .stat-icon--dark {
+  background: #fff5e9;
+  color: #e47800;
+}
+
+html #page-owner-orders .summary-icon--green,
+html #page-owner-catalog .summary-icon--green,
+html #page-owner-reviews .stat-icon--green {
+  background: #e8fbf3;
+  color: #04a06d;
+}
+
+/* Kartu statistik member belum punya ikon, jadi diberi pita warna di tepi kiri. */
+html #page-owner-members .members-stats article {
+  position: relative;
+  overflow: hidden;
+}
+
+html #page-owner-members .members-stats article::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: #2862ed;
+  content: "";
+}
+
+html #page-owner-members .members-stats article:nth-child(2)::before {
+  background: #e47800;
+}
+
+html #page-owner-members .members-stats article:nth-child(3)::before {
+  background: #04a06d;
+}
+
+html #page-owner-members .members-stats article:nth-child(4)::before {
+  background: #6b46e5;
+}
+
+/* ---- Panel / kartu konten ---- */
+html #page-owner-orders .orders-panel,
+html #page-owner-catalog .catalog-panel,
+html #page-owner-reviews .reviews-panel,
+html #page-owner-reviews .sentiment-panel,
+html #page-owner-members .members-panel,
+html #page-owner-order-detail .info-card,
+html #page-owner-order-detail .payment-card,
+html #page-owner-order-detail .history-card {
+  border: 1px solid #e9ecf2;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 10px 26px -20px rgba(23, 32, 51, 0.75);
+}
+
+html #page-owner-order-detail .update-card {
+  border: 1px solid #dbe7ff;
+  border-radius: 16px;
+  background: #f6faff;
+  box-shadow: 0 16px 30px -24px rgba(40, 98, 237, 0.9);
+}
+
+/* ---- Pencarian pelanggan: kolom & tombol jadi item kartu ---- */
+html #page-owner-members .members-search {
+  align-items: center;
+  gap: 8px;
+}
+
+html #page-owner-members .members-search-field {
+  display: flex;
+  min-width: 230px;
+  height: 38px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 11px;
+  border: 1px solid #e9ecf2;
+  border-radius: 12px;
+  background: #fff;
+  color: #818896;
+  box-shadow: 0 10px 24px -22px rgba(23, 32, 51, 0.75);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+html #page-owner-members .members-search-field:focus-within {
+  border-color: #a9c1f7;
+  box-shadow: 0 0 0 3px rgba(40, 98, 237, 0.12);
+}
+
+html #page-owner-members .members-search-icon {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+html #page-owner-members .members-search-field input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: 0;
+  font-size: 13px;
+}
+
+html #page-owner-members .members-search button {
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #2862ed;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 12px 22px -16px rgba(40, 98, 237, 0.95);
+  transition: background 150ms ease;
+}
+
+html #page-owner-members .members-search button:hover {
+  background: #1f4fd6;
+}
+
+@media (max-width: 700px) {
+  html #page-owner-members .members-search-field {
+    min-width: 0;
+    flex: 1;
+  }
+}
+
+/* ---- Toolbar pencarian/filter ikut jadi kartu putih ---- */
+html #page-owner-orders .table-toolbar,
+html #page-owner-catalog .table-toolbar {
+  border: 1px solid #e9ecf2;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 10px 24px -22px rgba(23, 32, 51, 0.75);
+}

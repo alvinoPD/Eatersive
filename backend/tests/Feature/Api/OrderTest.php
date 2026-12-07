@@ -53,7 +53,8 @@ class OrderTest extends TestCase
                 'jumlah' => 2,
                 'nama' => 'Budi Santoso',
                 'nomor_telp' => '+6281234567890',
-                'alamat' => 'Jl. Melati No. 5',
+                'metode_pengiriman' => 'delivery',
+                'alamat' => 'Jl. Melati No. 5, Wonokromo, Surabaya',
                 'catatan' => 'Titip di pos',
                 'metode_pembayaran' => 'qris',
                 'total_harga' => 1,
@@ -63,10 +64,12 @@ class OrderTest extends TestCase
         $response->assertJsonPath('success', true);
         $response->assertJsonPath('data.total_harga', 100000);
         $response->assertJsonPath('data.status', 'pending');
+        $response->assertJsonPath('data.metode_pengiriman', 'delivery');
 
         $this->assertDatabaseHas('pesanan', [
             'user_id' => $user->id,
             'layanan_id' => $layanan->id,
+            'metode_pengiriman' => 'delivery',
             'total_harga' => 100000,
             'jumlah' => 2,
         ]);
@@ -88,10 +91,68 @@ class OrderTest extends TestCase
                 'jumlah' => 1,
                 'nama' => 'Budi Santoso',
                 'nomor_telp' => '081234567890',
-                'alamat' => 'Jl. Melati No. 5',
+                'metode_pengiriman' => 'pickup',
             ])
             ->assertStatus(422)
             ->assertJsonValidationErrors('nomor_telp');
+    }
+
+    public function test_create_order_requires_shipping_method(): void
+    {
+        $user = User::factory()->create();
+        $layanan = $this->layanan();
+
+        $this->withToken($user->createToken('auth_token')->plainTextToken)
+            ->postJson('/api/v1/orders', [
+                'layanan_id' => $layanan->id,
+                'jumlah' => 1,
+                'nama' => 'Budi Santoso',
+                'nomor_telp' => '+6281234567890',
+                'alamat' => 'Jl. Melati No. 5, Surabaya',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('metode_pengiriman');
+    }
+
+    public function test_delivery_requires_an_address_in_surabaya(): void
+    {
+        $user = User::factory()->create();
+        $layanan = $this->layanan();
+
+        $this->withToken($user->createToken('auth_token')->plainTextToken)
+            ->postJson('/api/v1/orders', [
+                'layanan_id' => $layanan->id,
+                'jumlah' => 1,
+                'nama' => 'Budi Santoso',
+                'nomor_telp' => '+6281234567890',
+                'metode_pengiriman' => 'delivery',
+                'alamat' => 'Jl. Melati No. 5, Bandung',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('alamat');
+    }
+
+    public function test_pickup_does_not_require_an_address(): void
+    {
+        $user = User::factory()->create();
+        $layanan = $this->layanan();
+
+        $response = $this->withToken($user->createToken('auth_token')->plainTextToken)
+            ->postJson('/api/v1/orders', [
+                'layanan_id' => $layanan->id,
+                'jumlah' => 1,
+                'nama' => 'Budi Santoso',
+                'nomor_telp' => '+6281234567890',
+                'metode_pengiriman' => 'pickup',
+            ]);
+
+        $response->assertCreated();
+        $response->assertJsonPath('data.metode_pengiriman', 'pickup');
+        $this->assertDatabaseHas('pesanan', [
+            'user_id' => $user->id,
+            'metode_pengiriman' => 'pickup',
+            'alamat' => null,
+        ]);
     }
 
     public function test_create_order_requires_authentication(): void

@@ -1,5 +1,6 @@
 import { apiClient } from './client';
 import type { ApiResponse } from '../types/api';
+import type { ShippingMethod } from '../types/eatersive';
 
 export type OrderStatus =
   | 'pending'
@@ -58,6 +59,7 @@ export interface Order {
   nama: string;
   nomor_telp: string | null;
   alamat: string | null;
+  metode_pengiriman: ShippingMethod | null;
   catatan: string | null;
   status: OrderStatus;
   status_label: string;
@@ -80,7 +82,8 @@ export interface CreateOrderInput {
   jumlah: number;
   nama: string;
   nomor_telp: string;
-  alamat: string;
+  metode_pengiriman: ShippingMethod;
+  alamat?: string;
   catatan?: string;
   metode_pembayaran?: 'qris' | 'va' | 'ewallet';
   kode_grup?: string;
@@ -168,6 +171,16 @@ export async function uploadOrderPhotos(
   }
 
   return photos;
+}
+
+export const SHIPPING_METHOD_LABELS: Record<ShippingMethod, string> = {
+  pickup: 'Ambil Sendiri (Pick Up)',
+  delivery: 'Delivery (Antar Jemput)',
+};
+
+export function shippingMethodLabel(value?: string | null): string {
+  if (!value) return '—';
+  return SHIPPING_METHOD_LABELS[value as ShippingMethod] ?? value;
 }
 
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {

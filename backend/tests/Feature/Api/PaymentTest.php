@@ -134,6 +134,11 @@ class PaymentTest extends TestCase
 
     public function test_midtrans_charge_returns_configuration_error_when_keys_are_missing(): void
     {
+        config([
+            'midtrans.server_key' => '',
+            'midtrans.client_key' => '',
+        ]);
+
         Http::fake();
 
         $customer = User::factory()->create(['role' => 'user']);

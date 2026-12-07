@@ -6,9 +6,10 @@ import {
   fetchMyOrders,
   formatOrderDateTime,
   paymentMethodLabel,
+  shippingMethodLabel,
   type Order,
 } from '../../api/orders';
-import { formatCurrency } from '../../lib/checkout';
+import { formatCurrency, PICKUP_OUTLET } from '../../lib/checkout';
 import '../../styles/pesanan-saya.css';
 
 const PAYMENT_LABELS: Record<string, string> = {
@@ -156,11 +157,14 @@ export default function PesananSayaPage() {
                       )}
                       <p className="order-history-address">
                         <span aria-hidden="true">⌖</span>
-                        {order.alamat ?? 'Alamat belum tersedia'}
+                        {order.metode_pengiriman === 'pickup'
+                          ? `Ambil sendiri di ${PICKUP_OUTLET.name}`
+                          : (order.alamat ?? 'Alamat belum tersedia')}
                       </p>
                       <p className={`order-history-payment${payment?.status_pembayaran === 'paid' ? ' is-paid' : ''}`}>
                         Pembayaran: {paymentLabel(payment?.status_pembayaran)} ·{' '}
-                        {paymentMethodLabel(payment?.metode_pembayaran)}
+                        {paymentMethodLabel(payment?.metode_pembayaran)} ·{' '}
+                        {shippingMethodLabel(order.metode_pengiriman)}
                       </p>
                       {order.diskon > 0 && (
                         <p className="order-history-discount">

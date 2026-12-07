@@ -21,6 +21,7 @@ import {
 import { formatCurrency } from '../../lib/checkout';
 import type { OwnerCatalogService, ServiceCategory } from '../../types/eatersive';
 import '../../styles/owner-catalog.css';
+import '../../styles/owner-widgets.css';
 
 type CategoryFilter = 'all' | ServiceCategory;
 type SortOption = 'newest' | 'oldest' | 'name' | 'price-low' | 'price-high';
@@ -51,6 +52,9 @@ export default function OwnerCatalogPage() {
   const [category, setCategory] = useState<CategoryFilter>('all');
   const [sort, setSort] = useState<SortOption>('newest');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(
+    null,
+  );
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [dialogMessage, setDialogMessage] = useState('');
@@ -465,15 +469,44 @@ export default function OwnerCatalogPage() {
                           className="action-menu"
                           open={openMenuId === service.id}
                           onToggle={(event) => {
-                            if (event.currentTarget.open) setOpenMenuId(service.id);
-                            else
+                            if (event.currentTarget.open) {
+                              /* Tempatkan menu di viewport agar tidak terpotong table-scroll. */
+                              const rect = event.currentTarget.getBoundingClientRect();
+                              const menuWidth = 150;
+                              const menuHeight = 130;
+                              const left = Math.min(
+                                Math.max(8, rect.right - menuWidth),
+                                window.innerWidth - menuWidth - 8,
+                              );
+                              const top =
+                                window.innerHeight - rect.bottom >= menuHeight
+                                  ? rect.bottom + 4
+                                  : Math.max(8, rect.top - menuHeight - 4);
+
+                              setMenuPosition({ top, left });
+                              setOpenMenuId(service.id);
+                            } else {
                               setOpenMenuId((current) =>
                                 current === service.id ? null : current,
                               );
+                            }
                           }}
                         >
                           <summary aria-label={`Aksi untuk ${service.name}`}>⋮</summary>
-                          <div className="action-options">
+                          <div
+                            className="action-options"
+                            style={
+                              openMenuId === service.id && menuPosition
+                                ? {
+                                    position: 'fixed',
+                                    top: menuPosition.top,
+                                    left: menuPosition.left,
+                                    right: 'auto',
+                                    zIndex: 80,
+                                  }
+                                : undefined
+                            }
+                          >
                             <button
                               type="button"
                               onClick={() => {

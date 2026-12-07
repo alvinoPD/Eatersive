@@ -26,6 +26,8 @@ export interface CatalogService {
 /** Jumlah layanan yang dipilih, key adalah id layanan. */
 export type CartItems = Record<string, number>;
 
+export type ShippingMethod = 'pickup' | 'delivery';
+
 export interface CheckoutAddress {
   address: string;
   recipient: string;
@@ -39,6 +41,8 @@ export interface CheckoutOrder {
   address: CheckoutAddress;
   items: CartItems;
   paymentMethod: string;
+  /** Pilihan pengiriman saat checkout; wajib dipilih pelanggan. */
+  shippingMethod?: ShippingMethod;
   /** ID pesanan dari database, dipakai untuk membuka tracking/nota. */
   orderIds?: number[];
   /** Total yang dihitung backend. */

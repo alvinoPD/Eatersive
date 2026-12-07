@@ -434,7 +434,7 @@ export default function LandingPage() {
                   <span>Delivery services</span>
                 </span>
                 <span className="delivery-art" aria-hidden="true">
-                  🚚
+                  <img src="/eatersive-logo.png" alt="" loading="lazy" decoding="async" />
                 </span>
               </Link>
             </div>

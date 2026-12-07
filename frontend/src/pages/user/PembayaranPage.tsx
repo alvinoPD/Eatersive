@@ -9,6 +9,7 @@ import {
   verifyOrderPayment,
   PHOTO_SIDES,
   PHOTO_SIDE_LABELS,
+  SHIPPING_METHOD_LABELS,
   type PhotoSide,
 } from '../../api/orders';
 import type { ApiResponse } from '../../types/api';
@@ -20,13 +21,15 @@ import {
   formatCurrency,
   normalizePhoneNumber,
   parseCartItems,
+  PICKUP_OUTLET,
   readCheckoutAddress,
   saveCheckoutAddress,
   saveConfirmationOrder,
   validateCheckoutAddress,
+  validateDeliveryArea,
   validatePhoneNumber,
 } from '../../lib/checkout';
-import type { CheckoutAddress } from '../../types/eatersive';
+import type { CheckoutAddress, ShippingMethod } from '../../types/eatersive';
 import '../../styles/pembayaran.css';
 
 const EMPTY_ADDRESS: CheckoutAddress = {
@@ -58,11 +61,9 @@ export default function PembayaranPage() {
     return { saved, address: nextAddress };
   });
   const [address, setAddress] = useState<CheckoutAddress>(savedAddressState.address);
-  const [addressSaved, setAddressSaved] = useState(
-    Boolean(savedAddressState.saved) &&
-      !validateCheckoutAddress(savedAddressState.address.address) &&
-      !validatePhoneNumber(savedAddressState.address.phone),
-  );
+  const [shippingMethod, setShippingMethod] = useState<ShippingMethod | null>(null);
+  const [shippingMessage, setShippingMessage] = useState('');
+  const [addressSaved, setAddressSaved] = useState(false);
   const paymentMethod = 'qris' as const;
   const [addressMessage, setAddressMessage] = useState(
     savedAddressState.saved ? 'Alamat tersimpan di perangkat ini.' : '',
@@ -145,13 +146,37 @@ export default function PembayaranPage() {
     setBookingMessage('');
   }
 
+  function handleShippingMethodChange(method: ShippingMethod) {
+    setShippingMethod(method);
+    setShippingMessage('');
+    setBookingMessage('');
+
+    const invalid = checkAddressForm(address, method);
+    const hasSavedData = Boolean(savedAddressState.saved);
+    setAddressSaved(hasSavedData && !invalid);
+    setAddressMessageError(hasSavedData && Boolean(invalid));
+    setAddressMessage(
+      hasSavedData && !invalid
+        ? 'Data pemesan tersimpan di perangkat ini.'
+        : (invalid?.message ?? ''),
+    );
+  }
+
   /** Mengembalikan field pertama yang formatnya belum benar. */
-  function checkAddressForm(data: CheckoutAddress): {
+  function checkAddressForm(
+    data: CheckoutAddress,
+    method: ShippingMethod,
+  ): {
     field: 'address' | 'phone';
     message: string;
   } | null {
-    const addressError = validateCheckoutAddress(data.address);
-    if (addressError) return { field: 'address', message: addressError };
+    if (method === 'delivery') {
+      const addressError = validateCheckoutAddress(data.address);
+      if (addressError) return { field: 'address', message: addressError };
+
+      const areaError = validateDeliveryArea(data.address);
+      if (areaError) return { field: 'address', message: areaError };
+    }
 
     const phoneError = validatePhoneNumber(data.phone);
     if (phoneError) return { field: 'phone', message: phoneError };
@@ -162,11 +187,17 @@ export default function PembayaranPage() {
   function handleSaveAddress(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!formRef.current?.reportValidity()) return;
+    if (!shippingMethod) {
+      setAddressSaved(false);
+      setAddressMessageError(true);
+      setAddressMessage('Pilih metode pengiriman terlebih dahulu.');
+      return;
+    }
 
     const nextAddress = { ...address, phone: normalizePhoneNumber(address.phone) };
     setAddress(nextAddress);
 
-    const invalid = checkAddressForm(nextAddress);
+    const invalid = checkAddressForm(nextAddress, shippingMethod);
     if (invalid) {
       setAddressSaved(false);
       setAddressMessageError(true);
@@ -179,13 +210,13 @@ export default function PembayaranPage() {
       saveCheckoutAddress(nextAddress);
       setAddressSaved(true);
       setAddressMessageError(false);
-      setAddressMessage('Alamat berhasil disimpan di perangkat ini.');
+      setAddressMessage('Data pemesan berhasil disimpan di perangkat ini.');
     } catch (error) {
       console.error('Tidak dapat menyimpan alamat:', error);
       setAddressSaved(true);
       setAddressMessageError(false);
       setAddressMessage(
-        'Alamat disimpan sementara untuk demo ini, tetapi tidak dapat disimpan di perangkat.',
+        'Data pemesan disimpan sementara untuk demo ini, tetapi tidak dapat disimpan di perangkat.',
       );
     }
     setBookingMessage('');
@@ -239,16 +270,26 @@ export default function PembayaranPage() {
   async function handleBooking() {
     if (pending) return;
 
+    const method = shippingMethod;
+    if (!method) {
+      setShippingMessage('Pilih salah satu metode pengiriman sebelum melanjutkan.');
+      setBookingMessage('Pilih salah satu metode pengiriman sebelum melanjutkan.');
+      document
+        .getElementById('metode-pengiriman')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
     if (!formRef.current?.reportValidity()) {
       formRef.current?.querySelector<HTMLElement>(':invalid')?.focus();
-      setBookingMessage('Lengkapi dan simpan alamat sebelum melanjutkan.');
+      setBookingMessage('Lengkapi dan simpan data pemesan sebelum melanjutkan.');
       return;
     }
 
     const nextAddress = { ...address, phone: normalizePhoneNumber(address.phone) };
     if (nextAddress.phone !== address.phone) setAddress(nextAddress);
 
-    const invalidAddress = checkAddressForm(nextAddress);
+    const invalidAddress = checkAddressForm(nextAddress, method);
     if (invalidAddress) {
       setAddressSaved(false);
       setAddressMessageError(true);
@@ -259,7 +300,7 @@ export default function PembayaranPage() {
     }
 
     if (!addressSaved) {
-      setBookingMessage('Simpan alamat terlebih dahulu sebelum membuat booking.');
+      setBookingMessage('Simpan data pemesan terlebih dahulu sebelum membuat booking.');
       return;
     }
 
@@ -293,6 +334,12 @@ export default function PembayaranPage() {
   async function confirmBooking() {
     if (pending) return;
 
+    const method = shippingMethod;
+    if (!method) {
+      setBookingMessage('Pilih salah satu metode pengiriman sebelum melanjutkan.');
+      return;
+    }
+
     setConfirmOpen(false);
     setPending(true);
     setBookingMessage('');
@@ -309,7 +356,8 @@ export default function PembayaranPage() {
           jumlah: quantity,
           nama: address.recipient,
           nomor_telp: normalizePhoneNumber(address.phone),
-          alamat: address.address,
+          metode_pengiriman: method,
+          alamat: method === 'delivery' ? address.address : undefined,
           catatan: address.notes,
           metode_pembayaran: paymentMethod,
           kode_grup: groupCode,
@@ -340,6 +388,7 @@ export default function PembayaranPage() {
         address,
         items,
         paymentMethod: 'QRIS / E-Wallet',
+        shippingMethod: method,
         orderIds: created.map((order) => order.id),
         total: created.reduce((sum, order) => sum + order.total_harga, 0),
         status: first.status_label,
@@ -408,51 +457,176 @@ export default function PembayaranPage() {
 
         <div className="checkout-layout">
           <div className="checkout-column">
-            <section className="address-card" aria-labelledby="address-title">
+            <section
+              className="shipping-section"
+              id="metode-pengiriman"
+              aria-labelledby="shipping-title"
+            >
               <div className="card-title">
                 <span className="title-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none">
                     <path
-                      d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"
+                      d="M3 7h10v9H3zM13 10h4l3 3v3h-7z"
                       stroke="currentColor"
                       strokeWidth="1.8"
+                      strokeLinejoin="round"
                     />
-                    <circle cx="12" cy="10" r="2.4" stroke="currentColor" strokeWidth="1.8" />
+                    <circle cx="7" cy="18" r="1.6" stroke="currentColor" strokeWidth="1.6" />
+                    <circle cx="17.5" cy="18" r="1.6" stroke="currentColor" strokeWidth="1.6" />
                   </svg>
                 </span>
-                <h2 id="address-title">Tambah Alamat</h2>
+                <div>
+                  <h2 id="shipping-title">
+                    Metode Pengiriman <span className="shipping-required-badge">Wajib dipilih</span>
+                  </h2>
+                  <p className="card-hint">Pilih salah satu sebelum melanjutkan pembayaran.</p>
+                </div>
               </div>
-              <form id="address-form" ref={formRef} onSubmit={handleSaveAddress}>
-                <label className="form-field">
-                  <span>Alamat Lengkap</span>
+              <div
+                className="shipping-options"
+                role="radiogroup"
+                aria-labelledby="shipping-title"
+                aria-required="true"
+              >
+                <label
+                  className={`shipping-option${
+                    shippingMethod === 'delivery' ? ' is-selected' : ''
+                  }`}
+                >
                   <input
-                    name="address"
-                    autoComplete="street-address"
-                    placeholder="Contoh: Jl. Melati No. 5, RT 02/RW 03, Kel. Sukamaju, Kec. Cibeunying, Bandung 40123"
-                    value={address.address}
-                    onChange={(event) => updateAddress('address', event.target.value)}
-                    onBlur={() => {
-                      const trimmed = address.address.trim();
-                      if (trimmed !== address.address) updateAddress('address', trimmed);
-                    }}
-                    required
+                    type="radio"
+                    name="shipping-method"
+                    value="delivery"
+                    checked={shippingMethod === 'delivery'}
+                    onChange={() => handleShippingMethodChange('delivery')}
                   />
-                  <small className="field-hint">
-                    Tulis alamat lengkap: nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan, dan
-                    kota. Jangan hanya menulis nama jalan atau kota saja.
-                  </small>
+                  <span className="shipping-option-copy">
+                    <strong>Delivery (Antar Jemput)</strong>
+                    <small>
+                      Kurir menjemput dan mengantar sepatu. Hanya tersedia untuk area Surabaya.
+                    </small>
+                  </span>
+                  <span className="shipping-radio" aria-hidden="true" />
                 </label>
-                <label className="form-field">
-                  <span>Nama Penerima</span>
+                <label
+                  className={`shipping-option${
+                    shippingMethod === 'pickup' ? ' is-selected' : ''
+                  }`}
+                >
                   <input
-                    name="recipient"
-                    autoComplete="name"
-                    placeholder="Contoh: Jeong Jaehyun"
-                    value={address.recipient}
-                    onChange={(event) => updateAddress('recipient', event.target.value)}
-                    required
+                    type="radio"
+                    name="shipping-method"
+                    value="pickup"
+                    checked={shippingMethod === 'pickup'}
+                    onChange={() => handleShippingMethodChange('pickup')}
                   />
+                  <span className="shipping-option-copy">
+                    <strong>Pick Up Mandiri</strong>
+                    <small>
+                      Antar dan ambil sendiri sepatu di outlet EaterSive Surabaya.
+                    </small>
+                  </span>
+                  <span className="shipping-radio" aria-hidden="true" />
                 </label>
+              </div>
+              <p
+                className={`shipping-message${shippingMessage ? ' is-error' : ''}`}
+                role="status"
+                aria-live="polite"
+              >
+                {shippingMessage}
+              </p>
+            </section>
+
+            {shippingMethod ? (
+              <section className="address-card" aria-labelledby="address-title">
+                <div className="card-title">
+                  <span className="title-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                      {shippingMethod === 'delivery' ? (
+                        <>
+                          <path
+                            d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                          />
+                          <circle
+                            cx="12"
+                            cy="10"
+                            r="2.4"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <path
+                            d="M4 9h16l-1.2 10.2a1.5 1.5 0 0 1-1.5 1.3H6.7a1.5 1.5 0 0 1-1.5-1.3L4 9Z"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinejoin="round"
+                          />
+                          <path
+                            d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                          />
+                        </>
+                      )}
+                    </svg>
+                  </span>
+                  <div>
+                    <h2 id="address-title">
+                      {shippingMethod === 'delivery' ? 'Alamat Penjemputan' : 'Data Pemesan'}
+                    </h2>
+                    <p className="card-hint">
+                      {shippingMethod === 'delivery'
+                        ? 'Alamat harus berada di area Surabaya agar dapat dijemput kurir.'
+                        : 'Kami hubungi Anda di nomor terdaftar saat sepatu siap diambil.'}
+                    </p>
+                  </div>
+                </div>
+                <form id="address-form" ref={formRef} onSubmit={handleSaveAddress}>
+                  {shippingMethod === 'pickup' && (
+                    <div className="pickup-outlet">
+                      <strong>{PICKUP_OUTLET.name}</strong>
+                      <span>{PICKUP_OUTLET.address}</span>
+                      <small>{PICKUP_OUTLET.hours}</small>
+                    </div>
+                  )}
+                  {shippingMethod === 'delivery' && (
+                    <label className="form-field">
+                      <span>Alamat Lengkap</span>
+                      <input
+                        name="address"
+                        autoComplete="street-address"
+                        placeholder="Contoh: Jl. Gajah Mada Baru No. 135, Wonokromo, Surabaya"
+                        value={address.address}
+                        onChange={(event) => updateAddress('address', event.target.value)}
+                        onBlur={() => {
+                          const trimmed = address.address.trim();
+                          if (trimmed !== address.address) updateAddress('address', trimmed);
+                        }}
+                        required
+                      />
+                      <small className="field-hint">
+                        Tulis alamat lengkap di Surabaya: nama jalan, nomor rumah, RT/RW,
+                        kelurahan, dan kecamatan.
+                      </small>
+                    </label>
+                  )}
+                  <label className="form-field">
+                    <span>Nama Penerima</span>
+                    <input
+                      name="recipient"
+                      autoComplete="name"
+                      placeholder="Contoh: Jeong Jaehyun"
+                      value={address.recipient}
+                      onChange={(event) => updateAddress('recipient', event.target.value)}
+                      required
+                    />
+                  </label>
                 <label className="form-field">
                   <span>Nomor Telp</span>
                   <input
@@ -492,11 +666,24 @@ export default function PembayaranPage() {
                     {addressMessage}
                   </p>
                   <button className="save-button" type="submit">
-                    Simpan Alamat
+                    Simpan {shippingMethod === 'delivery' ? 'Alamat' : 'Data'}
                   </button>
                 </div>
-              </form>
-            </section>
+                </form>
+              </section>
+            ) : (
+              <section className="address-card address-card--waiting">
+                <div className="card-title">
+                  <span className="title-icon" aria-hidden="true">
+                    ⌖
+                  </span>
+                  <h2 id="address-title">Data Pemesan</h2>
+                </div>
+                <p className="address-waiting">
+                  Pilih metode pengiriman di atas untuk mengisi data pemesan dan alamat.
+                </p>
+              </section>
+            )}
 
             <section
               className="item-photo-card"
@@ -653,6 +840,12 @@ export default function PembayaranPage() {
 
               <div className="summary-breakdown">
                 <div>
+                  <span>Metode pengiriman</span>
+                  <span>
+                    {shippingMethod ? SHIPPING_METHOD_LABELS[shippingMethod] : 'Belum dipilih'}
+                  </span>
+                </div>
+                <div>
                   <span>Subtotal</span>
                   <span>{formatCurrency(subtotal)}</span>
                 </div>
@@ -734,6 +927,12 @@ export default function PembayaranPage() {
             <h2 id="booking-confirm-title">Apakah Anda sudah yakin?</h2>
             <div className="booking-modal-summary">
               <div>
+                <span>Metode pengiriman</span>
+                <strong>
+                  {shippingMethod ? SHIPPING_METHOD_LABELS[shippingMethod] : 'Belum dipilih'}
+                </strong>
+              </div>
+              <div>
                 <span>Subtotal</span>
                 <strong>{formatCurrency(subtotal)}</strong>
               </div>
@@ -754,7 +953,8 @@ export default function PembayaranPage() {
               </div>
             </div>
             <p>
-              Pastikan layanan, alamat, dan metode pembayaran sudah benar sebelum melanjutkan.
+              Pastikan layanan, {shippingMethod === 'pickup' ? 'data pemesan' : 'alamat'}, dan
+              metode pembayaran sudah benar sebelum melanjutkan.
             </p>
             <div className="booking-modal-actions">
               <button

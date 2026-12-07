@@ -10,11 +10,12 @@ import {
   paymentMethodLabel,
   ORDER_STATUS_OPTIONS,
   PAYMENT_STATUS_LABELS,
+  shippingMethodLabel,
   type Order,
   type OrderStatus,
 } from '../../api/orders';
 import { createReview } from '../../api/reviews';
-import { formatCurrency } from '../../lib/checkout';
+import { formatCurrency, PICKUP_OUTLET } from '../../lib/checkout';
 import '../../styles/lacak-pesanan.css';
 
 const STATUS_MARKER: Record<OrderStatus, string> = {
@@ -103,7 +104,13 @@ export default function LacakPesananPage() {
   const currentIndex = ALL_STATUSES.indexOf(currentStatus);
   const isCancelled = currentStatus === 'cancelled';
 
-  const address = order ? [order.alamat, order.nama].filter(Boolean) : [];
+  const isPickup = order?.metode_pengiriman === 'pickup';
+  const address = order
+    ? (isPickup
+        ? [PICKUP_OUTLET.name, PICKUP_OUTLET.address]
+        : [order.alamat, order.nama]
+      ).filter(Boolean)
+    : [];
 
   const totals = useMemo(
     () => ({
@@ -331,9 +338,11 @@ export default function LacakPesananPage() {
                 <div className="detail-info-grid">
                   <article className="detail-info">
                     <h3>
-                      <span aria-hidden="true">⌖</span> Alamat Penjemputan
+                      <span aria-hidden="true">⌖</span>{' '}
+                      {isPickup ? 'Lokasi Pengambilan' : 'Alamat Penjemputan'}
                     </h3>
                     <p>{address.join(' · ') || 'Alamat belum diisi'}</p>
+                    <p>Metode: {shippingMethodLabel(order.metode_pengiriman)}</p>
                   </article>
                   <article className="detail-info">
                     <h3>

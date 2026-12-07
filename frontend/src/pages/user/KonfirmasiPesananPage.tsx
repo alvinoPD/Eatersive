@@ -9,10 +9,11 @@ import {
   formatOrderDateTime,
   paymentMethodLabel,
   PAYMENT_STATUS_LABELS,
+  shippingMethodLabel,
   type Order,
   verifyOrderPayment,
 } from '../../api/orders';
-import { formatCurrency } from '../../lib/checkout';
+import { formatCurrency, PICKUP_OUTLET } from '../../lib/checkout';
 import '../../styles/konfirmasi-pesanan.css';
 
 function formatUpperDate(date: Date, options: Intl.DateTimeFormatOptions) {
@@ -231,7 +232,14 @@ export default function KonfirmasiPesananPage() {
                 </li>
                 <li>
                   <span>2</span>
-                  <p>Tunggu kurir EaterSive menghubungi Anda di nomor terdaftar.</p>
+                  {order.metode_pengiriman === 'pickup' ? (
+                    <p>
+                      Antar sepatu ke {PICKUP_OUTLET.name}, {PICKUP_OUTLET.address} (
+                      {PICKUP_OUTLET.hours}).
+                    </p>
+                  ) : (
+                    <p>Tunggu kurir EaterSive menghubungi Anda di nomor terdaftar.</p>
+                  )}
                 </li>
               </ol>
             </div>
@@ -297,10 +305,25 @@ export default function KonfirmasiPesananPage() {
                   ⌖
                 </span>
                 <div>
-                  <span>Alamat Penjemputan</span>
+                  <span>
+                    {order.metode_pengiriman === 'pickup'
+                      ? 'Lokasi Pengambilan'
+                      : 'Alamat Penjemputan'}
+                  </span>
                   <strong>
-                    {[order.alamat, order.nama].filter(Boolean).join(' · ') || '—'}
+                    {order.metode_pengiriman === 'pickup'
+                      ? `${PICKUP_OUTLET.name} · ${PICKUP_OUTLET.address}`
+                      : [order.alamat, order.nama].filter(Boolean).join(' · ') || '—'}
                   </strong>
+                </div>
+              </div>
+              <div className="detail-row">
+                <span className="detail-icon" aria-hidden="true">
+                  ⇄
+                </span>
+                <div>
+                  <span>Metode Pengiriman</span>
+                  <strong>{shippingMethodLabel(order.metode_pengiriman)}</strong>
                 </div>
               </div>
               <div className="detail-row">

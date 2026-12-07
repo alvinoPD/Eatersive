@@ -18,6 +18,7 @@ class Pesanan extends Model
         'nama',
         'nomor_telp',
         'alamat',
+        'metode_pengiriman',
         'catatan',
         'status',
         'jumlah',

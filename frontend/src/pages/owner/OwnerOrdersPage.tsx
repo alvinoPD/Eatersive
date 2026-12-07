@@ -12,6 +12,7 @@ import {
 } from '../../api/orders';
 import { formatCurrency } from '../../lib/checkout';
 import '../../styles/owner-orders.css';
+import '../../styles/owner-widgets.css';
 
 type SortOrder = 'newest' | 'oldest' | 'customer';
 type CategoryFilter = 'all' | 'Cleaning' | 'Treatment' | 'Repair' | 'Unyellowing';

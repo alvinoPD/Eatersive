@@ -313,8 +313,52 @@
   background: var(--surface);
 }
 
-#page-owner-dashboard .metric-card--revenue{
-  min-height: 114px;
+/* Awalan `html` supaya kartu biru ini tidak tertimpa aturan kartu lain di mobile. */
+html #page-owner-dashboard .metric-card--revenue{
+  border: 0;
+  color: #fff;
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 58%),
+    linear-gradient(135deg, #1f4fd6, #3f74ff 58%, #6f9bff);
+  box-shadow: 0 20px 34px -20px rgba(40, 98, 237, 0.95);
+}
+
+#page-owner-dashboard .metric-card--revenue::after{
+  position: absolute;
+  right: -20px;
+  bottom: -38px;
+  width: 122px;
+  height: 122px;
+  border: 12px solid rgba(255, 255, 255, 0.12);
+  border-radius: 36px;
+  content: "";
+  transform: rotate(24deg);
+}
+
+#page-owner-dashboard .metric-card--revenue .metric-icon{
+  width: 32px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+#page-owner-dashboard .metric-card--revenue .metric-chip{
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+#page-owner-dashboard .metric-card--revenue .metric-copy p{
+  color: rgba(255, 255, 255, 0.8);
+}
+
+#page-owner-dashboard .metric-card--revenue .metric-copy strong{
+  position: relative;
+  z-index: 1;
+  font-size: 20px;
+}
+
+#page-owner-dashboard .metric-card--revenue .metric-copy span{
+  color: rgba(255, 255, 255, 0.74);
 }
 
 #page-owner-dashboard .metric-icon{
@@ -1217,6 +1261,42 @@
   white-space: nowrap;
 }
 
+#page-owner-dashboard .quick-actions{
+  display: none;
+}
+
+#page-owner-dashboard .metric-top{
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#page-owner-dashboard .metric-icon--amber{
+  background: #fff5e9;
+  color: #e47800;
+}
+
+#page-owner-dashboard .metric-icon--green{
+  background: #e8fbf3;
+  color: #04a06d;
+}
+
+#page-owner-dashboard .metric-icon--violet{
+  background: #f2eeff;
+  color: #6b46e5;
+}
+
+#page-owner-dashboard .metric-chip{
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #eef3ff;
+  color: var(--blue);
+  font-size: 9px;
+  font-weight: 700;
+}
+
 #page-owner-dashboard .dashboard-gallery{
   margin-top: 8px;
 }
@@ -1246,13 +1326,230 @@
   }
 }
 
-@media (max-width: 640px) {
+/* Mobile: dashboard berubah menjadi grid widget (2 kolom). */
+@media (max-width: 700px) {
+  #page-owner-dashboard .dashboard-content {
+    padding: 16px 14px 22px;
+  }
+
+  #page-owner-dashboard .page-heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding-bottom: 15px;
+    border-bottom: 0;
+  }
+
+  #page-owner-dashboard .page-heading h1 {
+    font-size: 20px;
+  }
+
+  #page-owner-dashboard .page-heading p:not(.eyebrow) {
+    max-width: none;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  #page-owner-dashboard .period-select {
+    min-height: 32px;
+    align-self: flex-start;
+  }
+
   #page-owner-dashboard .metrics-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  #page-owner-dashboard .metric-card {
+    min-height: 0;
+    padding: 13px;
+    border: 1px solid #e9ecf2;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 10px 24px -18px rgba(23, 32, 51, 0.7);
+  }
+
+  #page-owner-dashboard .metric-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+  }
+
+  #page-owner-dashboard .metric-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  #page-owner-dashboard .metric-copy p {
+    font-size: 10.5px;
+  }
+
+  #page-owner-dashboard .metric-copy strong {
+    font-size: 18px;
+  }
+
+  #page-owner-dashboard .metric-copy span {
+    margin-top: 4px;
+    font-size: 9.5px;
+    line-height: 1.4;
+  }
+
+  #page-owner-dashboard .metric-card--revenue {
+    grid-column: 1 / -1;
+    min-height: 0;
+    padding: 16px;
+  }
+
+  #page-owner-dashboard .metric-card--revenue .metric-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  #page-owner-dashboard .metric-card--revenue .metric-copy p {
+    font-size: 11px;
+  }
+
+  #page-owner-dashboard .metric-card--revenue .metric-copy strong {
+    font-size: 25px;
+    letter-spacing: -0.04em;
+  }
+
+  #page-owner-dashboard .metric-card--discount {
+    grid-column: 1 / -1;
+    background: linear-gradient(180deg, #fff, #f7f9ff);
+  }
+
+  #page-owner-dashboard .quick-actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  #page-owner-dashboard .quick-action {
+    display: flex;
+    min-height: 76px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 4px;
+    border: 1px solid #e9ecf2;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 10px 24px -18px rgba(23, 32, 51, 0.7);
+    transition: transform 150ms ease, border-color 150ms ease;
+  }
+
+  #page-owner-dashboard .quick-action:active {
+    border-color: #d5dded;
+    transform: scale(0.97);
+  }
+
+  #page-owner-dashboard .quick-action-icon {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border-radius: 11px;
+  }
+
+  #page-owner-dashboard .quick-action-icon svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.6;
+  }
+
+  #page-owner-dashboard .quick-action-icon--blue {
+    background: #eff4ff;
+    color: var(--blue);
+  }
+
+  #page-owner-dashboard .quick-action-icon--amber {
+    background: #fff5e9;
+    color: #e47800;
+  }
+
+  #page-owner-dashboard .quick-action-icon--green {
+    background: #e8fbf3;
+    color: #04a06d;
+  }
+
+  #page-owner-dashboard .quick-action-icon--violet {
+    background: #f2eeff;
+    color: #6b46e5;
+  }
+
+  #page-owner-dashboard .quick-action > span:last-child {
+    color: #43506b;
+    font-size: 9.5px;
+    font-weight: 600;
+  }
+
+  #page-owner-dashboard .dashboard-grid {
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  #page-owner-dashboard .main-column, #page-owner-dashboard .side-column {
+    gap: 10px;
+  }
+
+  #page-owner-dashboard .panel {
+    overflow: hidden;
+    border: 1px solid #e9ecf2;
+    border-radius: 18px;
+    box-shadow: 0 10px 24px -18px rgba(23, 32, 51, 0.7);
+  }
+
+  #page-owner-dashboard .analytics-panel {
+    border-color: #e9ecf2;
+    background: #fff;
+  }
+
+  #page-owner-dashboard .services-panel {
+    grid-row: auto;
+  }
+
+  #page-owner-dashboard .help-card {
+    border-radius: 18px;
+    box-shadow: 0 20px 34px -22px rgba(40, 98, 237, 0.95);
   }
 
   #page-owner-dashboard .chart-bars {
     gap: 4px;
+  }
+}
+
+@media (max-width: 400px) {
+  #page-owner-dashboard .dashboard-content {
+    padding-inline: 12px;
+  }
+
+  #page-owner-dashboard .metrics-grid {
+    gap: 8px;
+  }
+
+  #page-owner-dashboard .metric-card {
+    padding: 12px;
+    border-radius: 16px;
+  }
+
+  #page-owner-dashboard .metric-card--revenue .metric-copy strong {
+    font-size: 21px;
+  }
+
+  #page-owner-dashboard .quick-actions {
+    gap: 6px;
+  }
+
+  #page-owner-dashboard .quick-action {
+    min-height: 68px;
   }
 }
 

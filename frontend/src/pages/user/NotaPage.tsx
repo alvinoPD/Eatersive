@@ -10,9 +10,10 @@ import {
   paymentMethodLabel,
   PAYMENT_STATUS_LABELS,
   PHOTO_SIDE_LABELS,
+  shippingMethodLabel,
   type Order,
 } from '../../api/orders';
-import { formatCurrency } from '../../lib/checkout';
+import { formatCurrency, PICKUP_OUTLET } from '../../lib/checkout';
 import '../../styles/nota.css';
 
 export default function NotaPage() {
@@ -131,11 +132,16 @@ export default function NotaPage() {
               <strong>{order.nama}</strong>
             </p>
             <p>{order.nomor_telp ?? '—'}</p>
-            <p>{order.alamat ?? '—'}</p>
+            <p>
+              {order.metode_pengiriman === 'pickup'
+                ? `Ambil sendiri di ${PICKUP_OUTLET.name}, ${PICKUP_OUTLET.address}`
+                : (order.alamat ?? '—')}
+            </p>
           </div>
           <div>
             <h2>Pembayaran</h2>
             <p>Metode: {paymentMethodLabel(order.pembayaran?.metode_pembayaran)}</p>
+            <p>Pengiriman: {shippingMethodLabel(order.metode_pengiriman)}</p>
             <p>
               Status:{' '}
               {PAYMENT_STATUS_LABELS[order.pembayaran?.status_pembayaran ?? ''] ?? 'Belum dibayar'}

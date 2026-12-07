@@ -9,6 +9,7 @@ import {
   paymentMethodLabel,
   PAYMENT_STATUS_LABELS,
   PHOTO_SIDE_LABELS,
+  shippingMethodLabel,
   updateOrderStatus,
   updatePaymentStatus,
   type Order,
@@ -16,6 +17,7 @@ import {
 } from '../../api/orders';
 import { formatCurrency } from '../../lib/checkout';
 import '../../styles/owner-order-detail.css';
+import '../../styles/owner-widgets.css';
 
 const NEXT_STATUSES: Record<OrderStatus, OrderStatus[]> = {
   pending: ['confirmed', 'cancelled'],
@@ -192,8 +194,14 @@ export default function OwnerOrderDetailPage() {
                       </div>
                     </div>
                     <div className="info-divider" />
+                    <p className="field-label">Metode Pengiriman</p>
+                    <strong>{shippingMethodLabel(order.metode_pengiriman)}</strong>
                     <p className="field-label">Alamat Penjemputan</p>
-                    <address>{order.alamat ?? '—'}</address>
+                    <address>
+                      {order.metode_pengiriman === 'pickup'
+                        ? 'Pelanggan mengambil sendiri sepatu di outlet EaterSive Surabaya.'
+                        : (order.alamat ?? '—')}
+                    </address>
                     {order.nomor_telp && (
                       <a
                         className="contact-button"
@@ -305,6 +313,21 @@ export default function OwnerOrderDetailPage() {
                         }`}
                         key={`${entry.status}-${entry.created_at}`}
                       >
+                        <span className="timeline-icon" aria-hidden="true">
+                          <svg viewBox="0 0 24 24">
+                            {index === all.length - 1 ? (
+                              <>
+                                <path d="M12 3v4m0 10v4m9-9h-4M7 12H3m15.4-6.4-2.8 2.8M8.4 15.6l-2.8 2.8m13.8 0-2.8-2.8m-8.2-8.2L5.6 5.6" />
+                                <circle cx="12" cy="12" r="4" />
+                              </>
+                            ) : (
+                              <>
+                                <circle cx="12" cy="12" r="8" />
+                                <path d="M12 7v5l3 2" />
+                              </>
+                            )}
+                          </svg>
+                        </span>
                         <div className="timeline-copy">
                           <div className="timeline-heading">
                             <strong>{entry.status_label}</strong>
